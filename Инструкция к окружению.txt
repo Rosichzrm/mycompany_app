@@ -1,0 +1,5 @@
+Активация окружения
+venv\Scripts\activate
+
+Принудительная активация
+.\venv\Scripts\activate

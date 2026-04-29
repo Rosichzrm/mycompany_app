@@ -1,0 +1,15 @@
+my_app/
+├── app/
+│   ├── core/           # Конфигурация, настройки БД
+│   ├── models/         # SQLAlchemy модели (ORM)
+│   ├── schemas/        # Pydantic схемы (DTO)
+│   ├── repositories/   # ООП-слой для работы с БД (Data Access)
+│   ├── services/       # Бизнес-логика (Application Layer)
+│   ├── routes/         # Эндпоинты (Controllers)
+│   └── templates/      # Шаблоны Jinja2
+├── static/             # CSS, JS, Изображения
+└── main.py             # Точка входа
+└── .env                # Настройки (БД, ключи)
+
+
+Запуск сервера uvicorn main:app --reload
