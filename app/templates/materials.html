@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Склад материалов{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Складской учет материалов</h2>
+<table class="table table-striped table-hover bg-white shadow-sm">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Наименование</th>
+            <th>Ед. изм.</th>
+            <th>Количество</th>
+            <th>Мин. остаток</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for material in materials %}
+        <tr>
+            <td>{{ material.id }}</td>
+            <td>{{ material.name }}</td>
+            <td>{{ material.unit }}</td>
+            <td>{{ material.quantity }}</td>
+            <td>{{ material.min_stock }}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="5" class="text-center">На складе пока нет материалов</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

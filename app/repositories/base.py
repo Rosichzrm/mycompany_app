@@ -1,15 +1,25 @@
+from typing import Type, TypeVar, Generic, List, Optional
 from sqlalchemy.orm import Session
 
-class BaseRepository:
-    def __init__(self, db: Session, model):
+T = TypeVar("T")
+
+class BaseRepository(Generic[T]):
+    def __init__(self, model: Type[T], db: Session):
         self.db = db
         self.model = model
 
     def get_by_id(self, id: int):
         return self.db.query(self.model).filter(self.model.id == id).first()
 
-    def get_all(self):
+    def get_all(self) -> List[T]:
         return self.db.query(self.model).all()
+        
+    def create(self, obj_in_data: dict) -> T:
+        obj = self.model(**obj_in_data)
+        self.db.add(obj)
+        self.db.commit()
+        self.db.refresh(obj)
+        return obj
 
 # Пример конкретного репозитория для пользователей
 class UserRepository(BaseRepository):
