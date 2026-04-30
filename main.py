@@ -1,16 +1,16 @@
 from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from app.routes import materials
 
 app = FastAPI()
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
+templates.env.auto_reload = False # Отключить постоянное сканирование файлов ТОЛЬКО ДЛЯ ПРОВЕРКИ
 app.include_router(materials.router)
 
 @app.get("/")
-def read_root(request: Request):
-    # Просто проверяем, работает ли рендеринг шаблона
-    return templates.TemplateResponse(
-        request=request, 
-        name="materials.html", 
-        context={"materials": []}
-    )
+async def root():
+   
+    return RedirectResponse(url="/materials")

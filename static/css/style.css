@@ -1,0 +1,66 @@
+:root {
+    --sidebar-width: 260px;
+    --bg-light: #f8f9fa;
+    --accent-color: #0d6efd;
+    --text-main: #212529;
+    --card-shadow: 0 4px 12px rgba(0,0,0,0.03);
+    --card-hover-shadow: 0 8px 24px rgba(0,0,0,0.06);
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-light);
+    color: var(--text-main);
+    overflow-x: hidden;
+}
+
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    position: fixed;
+    left: 0;
+    top: 0;
+    background: #ffffff;
+    border-right: 1px solid #e9ecef;
+    z-index: 1000;
+    transition: all 0.3s ease;
+}
+
+.sidebar-header {
+    padding: 2rem 1.5rem;
+    font-weight: 600;
+    font-size: 1.25rem;
+}
+
+.nav-link {
+    padding: 0.8rem 1.5rem;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    border-left: 3px solid transparent;
+}
+
+.nav-link:hover, .nav-link.active {
+    color: var(--accent-color);
+    background: #f0f7ff;
+    border-left-color: var(--accent-color);
+}
+
+.main-content {
+    margin-left: var(--sidebar-width);
+    padding: 2rem;
+    min-height: 100vh;
+}
+
+.glass-card {
+    background: #ffffff;
+    border: none;
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.glass-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--card-hover-shadow);
+}

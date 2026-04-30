@@ -2,18 +2,40 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>{% block title %}Система компании{% endblock %}</title>
-    <!-- Подключаем Bootstrap для быстрого и красивого дизайна -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ERP System{% endblock %}</title>
+    
+    <!-- Внешние зависимости -->
+    <link href="https://googleapis.com" rel="stylesheet">
     <link href="https://jsdelivr.net" rel="stylesheet">
+    <link rel="stylesheet" href="https://jsdelivr.net">
+    
+    <!-- Наши статические файлы -->
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}">
+	<!-- Подключаем HTMX -->
+	<script src="https://unpkg.com"></script>
 </head>
-<body class="bg-light">
-    <nav class="navbar navbar-dark bg-dark mb-4">
-        <div class="container">
-            <a class="navbar-brand" href="#">Управление компанией</a>
+<body>
+
+    <aside class="sidebar">
+        <!-- Содержимое sidebar -->
+        <div class="sidebar-header text-primary">
+            <i class="bi bi-box-seam me-2"></i> CompanyApp
         </div>
-    </nav>
-    <div class="container">
+        <nav class="nav flex-column">
+            <a href="/materials/" class="nav-link">
+                <i class="bi bi-stack"></i> Склад материалов
+            </a>
+            <!-- Остальные ссылки -->
+        </nav>
+    </aside>
+
+    <main class="main-content">
         {% block content %}{% endblock %}
-    </div>
+    </main>
+
+    <!-- JS зависимости -->
+    <script src="https://jsdelivr.net"></script>
+    <script src="{{ url_for('static', path='/js/main.js') }}"></script>
 </body>
 </html>

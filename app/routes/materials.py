@@ -10,8 +10,9 @@ templates = Jinja2Templates(directory="app/templates")
 @router.get("/")
 async def list_materials(request: Request, db: Session = Depends(get_db)):
     repo = MaterialRepository(db)
-    materials = repo.get_all()
+    all_materials = repo.get_all()
     return templates.TemplateResponse(
-        "materials.html", 
-        {"request": request, "materials": materials}
+        request=request,
+        name="materials.html",
+        context={"materials": all_materials} # Теперь данные идут из БД
     )
