@@ -1,0 +1,32 @@
+@font-face {
+  font-family: "bootstrap-icons";
+  src: url("./fonts/bootstrap-icons.woff2") format("woff2"),
+       url("./fonts/bootstrap-icons.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+}
+
+[class^="bi-"]::before,
+[class*=" bi-"]::before {
+  display: inline-block;
+  font-family: "bootstrap-icons" !important;
+  font-style: normal;
+  font-weight: normal !important;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  vertical-align: -.125em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Коды основных иконок, которые мы используем */
+.bi-trash::before { content: "\f5de"; }
+.bi-box-seam::before { content: "\f1d8"; }
+.bi-stack::before { content: "\f585"; }
+.bi-people::before { content: "\f4da"; }
+.bi-briefcase::before { content: "\f1dc"; }
+.bi-list-check::before { content: "\f46c"; }
+.bi-plus-lg::before { content: "\f4fe"; }
+.bi-inbox::before { content: "\f42d"; }
+.bi-gear::before { content: "\f3e5"; }

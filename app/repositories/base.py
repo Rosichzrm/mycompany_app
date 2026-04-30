@@ -20,6 +20,14 @@ class BaseRepository(Generic[T]):
         self.db.commit()
         self.db.refresh(obj)
         return obj
+        
+    def delete(self, id: int) -> bool:
+        obj = self.db.query(self.model).filter(self.model.id == id).first()
+        if obj:
+            self.db.delete(obj)
+            self.db.commit()
+            return True
+        return False
 
 # Пример конкретного репозитория для пользователей
 class UserRepository(BaseRepository):

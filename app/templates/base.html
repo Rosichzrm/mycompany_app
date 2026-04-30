@@ -5,20 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}ERP System{% endblock %}</title>
     
-    <!-- Внешние зависимости -->
-    <link href="https://googleapis.com" rel="stylesheet">
-    <link href="https://jsdelivr.net" rel="stylesheet">
-    <link rel="stylesheet" href="https://jsdelivr.net">
+    <!-- 1. Иконки через надежное зеркало Яндекса -->
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/bootstrap-icons.css') }}">
     
-    <!-- Наши статические файлы -->
+    <!-- 2. Локальные стили Bootstrap -->
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/bootstrap.min.css') }}">
+    
+    <!-- 3. Ваш пользовательский CSS -->
     <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}">
-	<!-- Подключаем HTMX -->
-	<script src="https://unpkg.com"></script>
+
+    <!-- 4. Локальный HTMX (в голове, чтобы работал сразу) -->
+    <script src="{{ url_for('static', path='/js/htmx.min.js') }}"></script>
 </head>
 <body>
 
     <aside class="sidebar">
-        <!-- Содержимое sidebar -->
         <div class="sidebar-header text-primary">
             <i class="bi bi-box-seam me-2"></i> CompanyApp
         </div>
@@ -26,7 +27,12 @@
             <a href="/materials/" class="nav-link">
                 <i class="bi bi-stack"></i> Склад материалов
             </a>
-            <!-- Остальные ссылки -->
+            <a href="/projects/" class="nav-link">
+                <i class="bi bi-briefcase"></i> Проекты
+            </a>
+            <a href="/employees/" class="nav-link">
+                <i class="bi bi-people"></i> Сотрудники
+            </a>
         </nav>
     </aside>
 
@@ -34,8 +40,8 @@
         {% block content %}{% endblock %}
     </main>
 
-    <!-- JS зависимости -->
-    <script src="https://jsdelivr.net"></script>
+    <!-- 5. Скрипты в конце тела (для скорости загрузки) -->
+    <script src="{{ url_for('static', path='/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ url_for('static', path='/js/main.js') }}"></script>
 </body>
 </html>

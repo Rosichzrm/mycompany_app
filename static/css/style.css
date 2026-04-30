@@ -64,3 +64,18 @@ body {
     transform: translateY(-2px);
     box-shadow: var(--card-hover-shadow);
 }
+
+/* Анимация пульсации для скелетона */
+@keyframes skeleton-pulse {
+    0% { background-color: #e9ecef; }
+    50% { background-color: #f8f9fa; }
+    100% { background-color: #e9ecef; }
+}
+
+.skeleton {
+    animation: skeleton-pulse 1.5s infinite;
+    border-radius: 4px;
+    display: inline-block;
+    height: 1em;
+    width: 100%;
+}

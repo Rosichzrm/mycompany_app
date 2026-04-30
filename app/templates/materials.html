@@ -3,31 +3,44 @@
 {% block title %}Склад материалов{% endblock %}
 
 {% block content %}
-<h2 class="mb-4">Складской учет материалов</h2>
-<table class="table table-striped table-hover bg-white shadow-sm">
-    <thead class="table-dark">
-        <tr>
-            <th>ID</th>
-            <th>Наименование</th>
-            <th>Ед. изм.</th>
-            <th>Количество</th>
-            <th>Мин. остаток</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for material in materials %}
-        <tr>
-            <td>{{ material.id }}</td>
-            <td>{{ material.name }}</td>
-            <td>{{ material.unit }}</td>
-            <td>{{ material.quantity }}</td>
-            <td>{{ material.min_stock }}</td>
-        </tr>
-        {% else %}
-        <tr>
-            <td colspan="5" class="text-center">На складе пока нет материалов</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="m-0">Складской учет материалов</h2>
+</div>
+<div class="mb-4">
+    <input type="text" name="search" 
+           class="form-control glass-card border-0 p-3" 
+           placeholder="Начните вводить название для поиска..."
+           hx-get="/materials/search" 
+           hx-trigger="keyup changed delay:500ms" 
+           hx-target="#materials-grid">
+</div>
+<!-- БЛОК С ФОРМОЙ (Вставляем сюда) -->
+<div class="card glass-card mb-4 p-3 border-0">
+    <form hx-post="/materials/add" 
+          hx-target="#materials-grid" 
+          hx-swap="innerHTML" 
+          hx-on::after-request="this.reset()"
+          class="row g-3">
+        <div class="col-md-4">
+            <input type="text" name="name" class="form-control" placeholder="Наименование" required>
+        </div>
+        <div class="col-md-2">
+            <input type="text" name="unit" class="form-control" placeholder="Ед. изм." required>
+        </div>
+        <div class="col-md-2">
+            <input type="number" step="0.1" name="quantity" class="form-control" placeholder="Кол-во" required>
+        </div>
+        <div class="col-md-2">
+            <input type="number" step="0.1" name="min_stock" class="form-control" placeholder="Мин. ост." required>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Сохранить</button>
+        </div>
+    </form>
+</div>
+
+<!-- Обертка для динамического обновления списка -->
+<div class="row g-4" id="materials-grid">
+    {% include "partials/materials_list.html" %}
+</div>
 {% endblock %}
