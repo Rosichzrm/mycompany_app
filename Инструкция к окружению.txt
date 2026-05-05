@@ -1,0 +1,9 @@
+Активация окружения
+venv\Scripts\activate
+
+Принудительная активация
+.\venv\Scripts\activate
+
+
+
+python -m uvicorn main:app --reload

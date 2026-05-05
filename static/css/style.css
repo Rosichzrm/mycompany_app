@@ -79,3 +79,16 @@ body {
     height: 1em;
     width: 100%;
 }
+
+#transfer-error {
+    transition: all 0.3s ease-in-out;
+}
+
+.alert {
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}

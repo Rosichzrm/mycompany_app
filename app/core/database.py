@@ -1,8 +1,7 @@
-from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
 import os
 from dotenv import load_dotenv
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy.orm import declarative_base
 
 # 1. Загружаем окружение
 load_dotenv()
@@ -13,26 +12,29 @@ SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 # 3. Создаем Base (всегда, чтобы импорты в моделях не падали)
 Base = declarative_base()
 
-# 4. Инициализируем engine. Если URL пустой, ставим None
+# Асинхронный движок
 if SQLALCHEMY_DATABASE_URL:
-    engine = create_engine(SQLALCHEMY_DATABASE_URL)
+    engine = create_async_engine(SQLALCHEMY_DATABASE_URL, echo=True)
 else:
     engine = None
-    print("ВНИМАНИЕ: DATABASE_URL не найден. Проверьте файл .env")
+    print("ВНИМАНИЕ: DATABASE_URL не найден.")
 
-# 5. Настраиваем фабрику сессий. 
-# ВАЖНО: Если engine=None, мы не передаем аргумент bind вообще, чтобы избежать TypeError
+# Фабрика асинхронных сессий
 if engine:
-    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    AsyncSessionLocal = async_sessionmaker(
+        bind=engine, 
+        class_=AsyncSession, 
+        expire_on_commit=False
+    )
 else:
-    SessionLocal = None
+    AsyncSessionLocal = None
 
-# 6. Функция получения сессии для FastAPI
-def get_db():
-    if SessionLocal is None:
-        raise RuntimeError("Сессия базы данных не инициализирована. Проверьте подключение.")
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+# Асинхронный генератор для FastAPI
+async def get_db():
+    if AsyncSessionLocal is None:
+        raise RuntimeError("Сессия БД не инициализирована.")
+    async with AsyncSessionLocal() as session:
+        try:
+            yield session
+        finally:
+            await session.close()

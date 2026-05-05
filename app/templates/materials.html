@@ -6,13 +6,19 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="m-0">Складской учет материалов</h2>
 </div>
-<div class="mb-4">
+<!-- БЛОК Поиска материалов в базе -->
+<div class="mb-4 position-relative">
     <input type="text" name="search" 
            class="form-control glass-card border p-3" 
-           placeholder="Начните вводить название для поиска..."
+           placeholder="Начните вводить название или артикул..."
            hx-get="/materials/search" 
            hx-trigger="keyup changed delay:500ms" 
-           hx-target="#materials-grid">
+           hx-target="#materials-grid"
+           hx-indicator="#search-spinner">
+    
+    <div id="search-spinner" class="htmx-indicator position-absolute end-0 top-50 translate-middle-y me-3">
+        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+    </div>
 </div>
 <!-- БЛОК С ФОРМОЙ (Вставляем сюда) -->
 <div class="card glass-card mb-4 p-3 border-0">
@@ -21,6 +27,23 @@
           hx-swap="innerHTML" 
           hx-on::after-request="this.reset()"
           class="row g-3">
+		<div class="col-md-2">
+			<div class="input-group">
+				<select name="warehouse_id" class="form-select" required>
+					{% for wh in warehouses %}
+					<option value="{{ wh.id }}" {% if wh.name == 'Главный склад' %}selected{% endif %}>
+						{{ wh.name }}
+					</option>
+					{% endfor %}
+				</select>
+				<!-- Кнопка для добавления склада -->
+				<button class="btn btn-outline-secondary" type="button" 
+						hx-get="/materials/warehouses/new" 
+						hx-target="#modals-here">
+					<i class="bi bi-plus-circle"></i>
+				</button>
+			</div>
+		</div>
         <div class="col-md-4">
             <input type="text" name="name" class="form-control" placeholder="Наименование" required>
         </div>
@@ -38,6 +61,7 @@
         </div>
     </form>
 </div>
+
 
 <!-- Обертка для динамического обновления списка -->
 <div class="row g-4" id="materials-grid">

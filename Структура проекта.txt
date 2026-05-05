@@ -1,15 +1,60 @@
 my_app/
+|__ __pycache__/
 ├── app/
 │   ├── core/           # Конфигурация, настройки БД
+|   |   |__ __pycache__/
+|   |   |__ database.py
 │   ├── models/         # SQLAlchemy модели (ORM)
+|   |   |__ __pycache__/
+|   |   |__ __init__.py
+|   |   |__ base.py
+|   |   |__ company.py
+|   |   |__ project_tasks.py
+|   |   |__ warehouse.py
 │   ├── schemas/        # Pydantic схемы (DTO)
+|   |   |__ material.py
 │   ├── repositories/   # ООП-слой для работы с БД (Data Access)
+|   |   |__ __pycache__/
+|   |   |__ __init__.py
+|   |   |__ base.py
+|   |   |__ material.py
+|   |   |__ user.py
 │   ├── services/       # Бизнес-логика (Application Layer)
 │   ├── routes/         # Эндпоинты (Controllers)
+|   |   |__ __pycache__/
+|   |   |__ __init__.py
+|   |   |__ materials.py
 │   └── templates/      # Шаблоны Jinja2
+|   |   |__ partials/
+|   |   |   |__ materials_list.html
+|   |   |__ base.html
+|   |   |__ index.html
+|   |   |__ materials.html
 ├── static/             # CSS, JS, Изображения
+|   |__ css/
+|   |   |__ fonts/
+|   |   |   |__ bootstrap-icons.woff
+|   |   |   |__ bootstrap-icons.woff2
+|   |   |__ bootstrap.min.css
+|   |   |__ bootstrap-icons.css
+|   |   |__ style.css
+|   |__ img/
+|   |__ js/
+|   |   |__ main.js
+|   |   |__ htmx.min.js
+|   |   |__ bootstrap.bundle.min.js
+├── migrations/
+|   |__ __pycache__/
+|   |__ versions/
+|   |   |__ __pycache__/
+|   |   |__ 6111cad7869b_initial_migration.py
+|   |__ env.py
+|   |__ README
+|   |__ script.py.mako
+├── venv/ 
 └── main.py             # Точка входа
 └── .env                # Настройки (БД, ключи)
 
 
 Запуск сервера uvicorn main:app --reload
+

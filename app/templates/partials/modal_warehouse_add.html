@@ -1,0 +1,16 @@
+<div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content glass-card border-0">
+        <div class="modal-header border-0">
+            <h5 class="modal-title fw-bold">Новый склад</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form hx-post="/materials/warehouses/add">
+            <div class="modal-body">
+                <input type="text" name="name" class="form-control" placeholder="Название склада" required>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="submit" class="btn btn-primary w-100">Создать</button>
+            </div>
+        </form>
+    </div>
+</div>

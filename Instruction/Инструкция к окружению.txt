@@ -3,3 +3,7 @@ venv\Scripts\activate
 
 Принудительная активация
 .\venv\Scripts\activate
+
+Запуск сервера uvicorn main:app --reload
+
+или python -m uvicorn main:app --reload

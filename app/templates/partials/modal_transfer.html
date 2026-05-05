@@ -1,0 +1,40 @@
+<div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass-card border-0">
+        <div class="modal-header border-0">
+            <h5 class="modal-title fw-bold">Перемещение: {{ material.name }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+		<div id="transfer-error" class="px-3 pt-2"></div>
+		<form hx-post="/materials/transfer/{{ material.id }}" 
+			  hx-target="#materials-grid" 
+			  hx-swap="innerHTML"
+			  hx-target-400="#transfer-error"> <!-- Если используешь расширение htmx response-targets -->
+			  
+			<div class="modal-body">
+				<div class="mb-3">
+					<label class="small text-muted">Откуда (Склад):</label>
+					<select name="from_warehouse_id" class="form-select" required>
+						{% for stock in material.stocks %}
+						<option value="{{ stock.warehouse_id }}">{{ stock.warehouse.name }} (Остаток: {{ stock.amount }})</option>
+						{% endfor %}
+					</select>
+				</div>
+				<div class="mb-3">
+					<label class="small text-muted">Куда (Склад):</label>
+					<select name="to_warehouse_id" class="form-select" required>
+						{% for wh in all_warehouses %}
+						<option value="{{ wh.id }}">{{ wh.name }}</option>
+						{% endfor %}
+					</select>
+				</div>
+				<div class="mb-3">
+					<label class="small text-muted">Количество ({{ material.unit }}):</label>
+					<input type="number" name="amount" step="0.1" class="form-control" placeholder="0.0" required>
+				</div>
+			</div>
+			<div class="modal-footer border-0">
+				<button type="submit" class="btn btn-primary w-100">Выполнить перемещение</button>
+			</div>
+		</form>
+	</div>
+</div>
