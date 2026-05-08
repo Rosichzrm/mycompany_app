@@ -15,6 +15,8 @@ body {
 }
 
 .sidebar {
+	/* display: flex; */
+    /* flex-direction: column; */
     width: var(--sidebar-width);
     height: 100vh;
     position: fixed;
@@ -24,6 +26,8 @@ body {
     border-right: 1px solid #e9ecef;
     z-index: 1000;
     transition: all 0.3s ease;
+	height: 100vh;
+    justify-content: space-between; /* Распределяет контент: меню сверху, выход снизу */
 }
 
 .sidebar-header {
@@ -43,7 +47,9 @@ body {
 .nav-link:hover, .nav-link.active {
     color: var(--accent-color);
     background: #f0f7ff;
+	/* background: rgba(0, 123, 255, 0.1); */
     border-left-color: var(--accent-color);
+	border-radius: 5px;
 }
 
 .main-content {

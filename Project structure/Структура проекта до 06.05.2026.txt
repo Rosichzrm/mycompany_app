@@ -24,9 +24,14 @@ my_app/
 |   |   |__ __pycache__/
 |   |   |__ __init__.py
 |   |   |__ materials.py
+|   |   |__ warehouses.py
 │   └── templates/      # Шаблоны Jinja2
 |   |   |__ partials/
 |   |   |   |__ materials_list.html
+|   |   |   |__ error_message.html
+|   |   |   |__ modal_add_stock.html
+|   |   |   |__ modal_transfer.html
+|   |   |   |__ modal_warehouse_add.html
 |   |   |__ base.html
 |   |   |__ index.html
 |   |   |__ materials.html

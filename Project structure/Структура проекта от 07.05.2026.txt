@@ -1,0 +1,49 @@
+my_app/
+├── app/
+│   ├── core/
+│   │   ├── database.py     # Подключение к БД
+│   │   └── templates.py    # Единый объект Jinja2Templates
+│   ├── models/
+│   │   ├── base.py         # DeclarativeBase
+│   │   ├── company.py      # Employee (с ролями), Department
+│   │   ├── warehouse.py    # Warehouse, Material, Stock
+│   │   └── project_tasks.py
+│   ├── repositories/       # Слой работы с данными
+│   │   ├── base.py         # BaseRepository (использует self.db)
+│   │   ├── material.py     # Методы create_with_stock, transfer_stock (с commit)
+│   │   └── user.py         # Поиск по username и ID
+│   ├── routes/             # Эндпоинты (Контроллеры)
+│   │   ├── auth.py         # /login, /logout, /register, get_current_user
+│   │   ├── admin.py        # /admin/settings (доступ только для ADMIN, панель администратора)
+│   │   ├── materials.py    # Управление материалами, Склад (проверка ролей для кнопок)
+│   │   └── warehouses.py   # Управление складами
+│   ├── services/           # Бизнес-логика
+│   │   └── auth.py         # JWT константы, хеширование bcrypt
+│   ├── schemas/            # Pydantic схемы (DTO)
+│   │   ├── material.py  
+│   │   └── user.py         # UserCreate схема
+│   └── templates/          # Jinja2 шаблоны
+│       ├── partials/       # Кусочки для HTMX (materials_list.html, error_message.html)
+│       ├── login.html      # Страница входа 
+│       ├── register.html   # Форма создания сотрудника
+│       ├── admin_settings.html # Панель администратора
+│       ├── base.html       # Sidebar с логикой ролей и кнопкой выхода, Общий скелет сайта
+│       └── materials.html  # Склад с блокировкой кнопок для WORKER
+├── static/             # Статика (CSS, JS, Fonts)
+│   ├── css/
+│   │	├── fonts/
+│   │   │	├── bootstrap-icons.woff
+│   │   │	└── bootstrap-icons.woff2
+│   │	├── svg/
+│   │	├── style.css       # Стили Sidebar (flex-column)
+│   │   ├── bootstrap.min.css
+│   │   ├── bootstrap-icons.css
+│   │   ├── bootstrap-icons.min.css
+│   └── js/
+│       ├── bootstrap.bundle.min.js
+│       ├── htmx.min.js
+│       └── main.js         # Ваша JS-логика для модалок и HTMX
+├── migrations/             # Миграции Alembic
+├── main.py                 # Подключение роутеров и exception_handler(401)
+├── .env                    # SECRET_KEY и DATABASE_URL
+└── requirements.txt

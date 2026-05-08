@@ -1,0 +1,53 @@
+<div id="dept-management-area">
+    <!-- Блок уведомлений -->
+    <div id="dept-message">
+        {% if error %}
+        <div class="alert alert-danger alert-dismissible fade show">
+            {{ error }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endif %}
+        {% if success %}
+        <div class="alert alert-success alert-dismissible fade show">
+            {{ success }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Форма (теперь с hx-post) -->
+    <form hx-post="/admin/departments/create" 
+          hx-target="#dept-management-area" 
+          hx-swap="outerHTML" 
+          class="row g-3 mb-4">
+        <div class="col-md-5">
+            <input type="text" name="name" class="form-control" placeholder="Название отдела" required>
+        </div>
+        <div class="col-md-5">
+            <input type="text" name="description" class="form-control" placeholder="Описание">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-success w-100">Добавить</button>
+        </div>
+    </form>
+
+    <!-- Таблица отделов -->
+    <table class="table table-hover border">
+        <thead class="table-light">
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Описание</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for dept in departments %}
+            <tr>
+                <td>{{ dept.id }}</td>
+                <td><strong>{{ dept.name }}</strong></td>
+                <td>{{ dept.description or '' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

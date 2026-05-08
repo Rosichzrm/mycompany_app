@@ -21,11 +21,12 @@
     </div>
 </div>
 <!-- БЛОК С ФОРМОЙ (Вставляем сюда) -->
-<div class="card glass-card mb-4 p-3 border-0">
+<div class="card glass-card mb-4 p-3 border-0 {% if user.role.value == 'WORKER' %}opacity-75{% endif %}">
     <form hx-post="/materials/add" 
           hx-target="#materials-grid" 
           hx-swap="innerHTML" 
           hx-on::after-request="this.reset()"
+		  {% if user.role.value == 'WORKER' %} style="pointer-events: none;" {% endif %}
           class="row g-3">
 		<div class="col-md-2">
 			<div class="input-group">
@@ -39,25 +40,36 @@
 				<!-- Кнопка для добавления склада -->
 				<button class="btn btn-outline-secondary" type="button" 
 						hx-get="/materials/warehouses/new" 
-						hx-target="#modals-here">
+						hx-target="#modals-here"
+						{% if user.role.value == 'WORKER' %} disabled {% endif %}>
 					<i class="bi bi-plus-circle"></i>
 				</button>
 			</div>
 		</div>
         <div class="col-md-4">
-            <input type="text" name="name" class="form-control" placeholder="Наименование" required>
+            <input type="text" name="name" class="form-control" placeholder="Наименование" 
+				{% if user.role.value == 'WORKER' %} disabled {% endif %} required>
         </div>
         <div class="col-md-2">
-            <input type="text" name="unit" class="form-control" placeholder="Ед. изм." required>
+            <input type="text" name="unit" class="form-control" placeholder="Ед. изм." 
+				{% if user.role.value == 'WORKER' %} disabled {% endif %} required>
         </div>
         <div class="col-md-2">
-            <input type="number" step="0.1" name="quantity" class="form-control" placeholder="Кол-во" required>
+            <input type="number" step="0.1" name="quantity" class="form-control" placeholder="Кол-во" 
+				{% if user.role.value == 'WORKER' %} disabled {% endif %} required>
         </div>
         <div class="col-md-2">
-            <input type="number" step="0.1" name="min_stock" class="form-control" placeholder="Мин. ост." required>
+            <input type="number" step="0.1" name="min_stock" class="form-control" placeholder="Мин. ост." 
+				{% if user.role.value == 'worker' %} disabled {% endif %} required>
         </div>
         <div class="col-md-2">
-            <button type="submit" class="btn btn-primary w-100">Сохранить</button>
+            {% if user.role.value != 'WORKER' %}
+                <button type="submit" class="btn btn-primary w-100">Сохранить</button>
+            {% else %}
+                <button type="button" class="btn btn-secondary w-100" disabled title="Недостаточно прав">
+                    <i class="bi bi-lock"></i> Только чтение
+                </button>
+            {% endif %}
         </div>
     </form>
 </div>

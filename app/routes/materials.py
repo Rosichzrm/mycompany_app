@@ -1,16 +1,23 @@
-from fastapi import APIRouter, Depends, Request, Form, HTTPException, Response
-from fastapi.templating import Jinja2Templates
+from fastapi import APIRouter, Depends, Request, Form, HTTPException, Response, status
+# from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession # Импортируем асинхронную сессию
 from sqlalchemy import select
 from app.core.database import get_db
 from app.repositories.material import MaterialRepository
 from app.models.warehouse import Warehouse, Stock, MaterialTransaction
+from app.core.templates import templates
+from app.routes.auth import get_current_user
+from app.models.company import UserRole
 
 router = APIRouter(prefix="/materials", tags=["Materials"])
-templates = Jinja2Templates(directory="app/templates")
+# templates = Jinja2Templates(directory="app/templates")
 
 @router.get("/")
-async def list_materials(request: Request, db: AsyncSession = Depends(get_db)):
+async def list_materials(
+    request: Request, 
+    db: AsyncSession = Depends(get_db),
+    user = Depends(get_current_user)    
+):
     repo = MaterialRepository(db)
     all_materials = await repo.get_all() 
     
@@ -22,6 +29,7 @@ async def list_materials(request: Request, db: AsyncSession = Depends(get_db)):
         request=request,
         name="materials.html",
         context={
+            "user": user,
             "materials": all_materials, 
             "warehouses": all_warehouses  # Передаем склады в шаблон
         }
@@ -35,10 +43,25 @@ async def add_material(
     quantity: float = Form(...),
     min_stock: float = Form(...),
     warehouse_id: int = Form(...), # Получаем ID из формы
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    user=Depends(get_current_user)
 ):
     repo = MaterialRepository(db)
     
+    # if user.role not in [UserRole.ADMIN, UserRole.MANAGER]:
+        # raise HTTPException(
+            # status_code=status.HTTP_403_FORBIDDEN, 
+            # detail="У вас нет прав для добавления материалов"
+        # )
+    
+    if user.role != UserRole.ADMIN and user.role != UserRole.MANAGER:
+        # Если это HTMX запрос, можно вернуть ошибку, которую увидит пользователь
+        return templates.TemplateResponse(
+            request=request,
+            name="partials/error_message.html",
+            context={"message": "У вас нет прав для добавления товаров."}
+        )
+        
     # Теперь вызываем специальный метод, который раскидает данные по таблицам
     await repo.create_with_stock({
         "name": name, 
@@ -57,7 +80,15 @@ async def add_material(
     )
     
 @router.delete("/delete/{material_id}")
-async def delete_material(material_id: int, db: AsyncSession = Depends(get_db)):
+async def delete_material(
+    material_id: int, 
+    db: AsyncSession = Depends(get_db),
+    user = Depends(get_current_user) # Защищаем
+):
+    
+    if user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Только админ может удалять")
+    
     repo = MaterialRepository(db)
     # Добавляем await для удаления
     success = await repo.delete(material_id)
@@ -102,8 +133,13 @@ async def process_transfer(
     from_warehouse_id: int = Form(...),
     to_warehouse_id: int = Form(...),
     amount: float = Form(...),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    user = Depends(get_current_user) # Защищаем
 ):
+    
+    if user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Только кладовщик может удалять")
+    
     repo = MaterialRepository(db)
     
     try:

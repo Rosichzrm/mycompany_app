@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Настройки системы{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="alert alert-info d-flex align-items-center justify-content-between mt-3">
+        <div>
+            <h1 class="h4 mb-0">Панель управления администратора</h1>
+            <p class="mb-0">Добро пожаловать, {{ user.first_name if user.first_name else user.username }}!</p>
+        </div>
+        <div>
+            <a href="/materials" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-box-seam"></i> На склад
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-2">
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="bi bi-people"></i> Сотрудники</h5>
+                    <p class="card-text text-muted">Управление пользователями, ролями и доступами.</p>
+                    <a href="/employees/" class="btn btn-primary btn-sm">Управлять</a>
+                </div>
+            </div>
+        </div>
+		<div class="col-md-4">
+			<div class="card h-100 shadow-sm border-0 glass-card">
+				<div class="card-body">
+					<h5 class="card-title"><i class="bi bi-person-plus"></i> Новый сотрудник</h5>
+					<p class="card-text text-muted">Регистрация пользователя и назначение роли.</p>
+					<a href="/auth/register" class="btn btn-success btn-sm">Зарегистрировать</a>
+				</div>
+			</div>
+		</div>
+		<div class="mt-4">
+			<h4>Управление отделами</h4>
+			<hr>
+			{# Это место, которое будет обновляться динамически #}
+			{% include "partials/dept_list.html" %}
+		</div>
+        <!-- Сюда добавим другие карточки позже -->
+    </div>
+</div>
+{% endblock %}

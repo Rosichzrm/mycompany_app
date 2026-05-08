@@ -1,26 +1,46 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Text, Boolean, Float
-from sqlalchemy.orm import relationship
-from app.models.base import TimestampMixin
-from app.core.database import Base
+import sqlalchemy as sa
+from sqlalchemy import String, ForeignKey, Boolean
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from app.models.base import Base  # Используем общую базу
+import enum
 
-class Department(Base, TimestampMixin):
+class UserRole(enum.Enum):
+    SUPER_ADMIN = "SUPER_ADMIN"
+    CHIEF_ENGINEER = "CHIEF_ENGINEER"
+    ACCOUNTANT = "ACCOUNTANT"        # Бухгалтер
+    WAREHOUSE_KEEPER = "WAREHOUSE_KEEPER"   # Кладовщик
+    SUPPLY_OFFICER = "SUPPLY_OFFICER"        # Снабженец
+    PTO_HEAD = "PTO_HEAD"           # ПТО (Начальник)
+    PTO_ENGINEER = "PTO_ENGINEER"   # ПТО (инженеры)
+    CLERK = "CLERK"                  # Делопроизводитель
+    PRODUCTION_MASTER = "PRODUCTION_MASTER"     # Мастера цехов
+
+class Department(Base):
     __tablename__ = "departments"
 
-    name = Column(String, nullable=False, unique=True)
-    description = Column(String)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    description: Mapped[str | None] = mapped_column(String)
 
-    # Связь: один отдел может иметь много сотрудников
-    employees = relationship("Employee", back_populates="department")
+    employees: Mapped[list["Employee"]] = relationship(back_populates="department")
 
-class Employee(Base, TimestampMixin):
+class Employee(Base):
     __tablename__ = "employees"
 
-    first_name = Column(String, nullable=False)
-    last_name = Column(String, nullable=False)
-    email = Column(String, unique=True, index=True, nullable=False)
-    hashed_password = Column(String, nullable=False)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), unique=True, index=True)
+    hashed_password: Mapped[str] = mapped_column(String, nullable=False)
     
-    department_id = Column(Integer, ForeignKey("departments.id"))
+    first_name: Mapped[str] = mapped_column(String, nullable=False)
+    last_name: Mapped[str] = mapped_column(String, nullable=False)
+    email: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
     
-    # Обратная связь
-    department = relationship("Department", back_populates="employees")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    role: Mapped[UserRole] = mapped_column(
+        sa.Enum(UserRole, name="userrole", create_type=False),
+        default=UserRole.CLERK
+    )
+    
+    # РАСКОММЕНТИРУЙТЕ ЭТИ СТРОКИ:
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"))
+    department: Mapped["Department | None"] = relationship(back_populates="employees")

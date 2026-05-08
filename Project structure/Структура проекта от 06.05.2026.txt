@@ -1,0 +1,53 @@
+my_app/
+├── app/
+│   ├── core/           # Ядро системы
+│   │   ├── database.py     # Подключение к БД и AsyncSessionLocal
+│   │   ├── templates.py    # Единый объект Jinja2Templates (исправляет ошибку 500)
+│   ├── models/         # SQLAlchemy модели (ORM)
+│   │   ├── base.py         # DeclarativeBase
+│   │   ├── company.py      # ОБНОВЛЕНО: Employee (с ролями и логином) и Department
+│   │   ├── warehouse.py    # Склад, Материалы, Остатки
+│   │   └── project_tasks.py
+│   ├── repositories/   # Слой работы с данными
+│   │   ├── base.py         # BaseRepository (использует self.db)
+│   │   ├── material.py     # Логика склада
+│   │   └── user.py         # ОБНОВЛЕНО: UserRepository (поиск по username)
+│   ├── routes/         # Эндпоинты (Контроллеры)
+│   │   ├── auth.py         # НОВЫЙ: /auth/login, /auth/logout (работа с Cookie)
+│   │   ├── admin.py        # НОВЫЙ: /admin/settings (панель администратора)
+│   │   ├── materials.py    # Управление материалами
+│   │   └── warehouses.py   # Управление складами
+│   ├── services/       # Бизнес-логика
+│   │   └── auth.py         # НОВЫЙ: Хеширование bcrypt и генерация JWT
+│   ├── schemas/        # Pydantic схемы (DTO)
+│   │   └── material.py
+│   └── templates/      # Jinja2 шаблоны
+│   	├── partials/      # Jinja2 шаблоны
+│       │	├── error_message.html      
+│       │	├── materials_list.html
+│       │	├── modal_add_stock.html
+│       │	├── modal_transfer.html
+│       │	└── modal_warehouse_add.html
+│       ├── login.html      # НОВЫЙ: Страница входа
+│       ├── admin_settings.html # НОВЫЙ: Панель администратора
+│       ├── base.html       # Общий скелет сайта
+│       ├── index.html
+│       └── materials.html
+├── static/             # Статика (CSS, JS, Fonts)
+│   ├── css/
+│   │	├── fonts/
+│   │   │	├── bootstrap-icons.woff
+│   │   │	└── bootstrap-icons.woff2
+│   │	├── svg/
+│   │   ├── bootstrap.min.css
+│   │   ├── bootstrap-icons.css
+│   │   ├── bootstrap-icons.min.css
+│   └── js/
+│       ├── bootstrap.bundle.min.js
+│       ├── htmx.min.js
+│       └── main.js         # Ваша JS-логика для модалок и HTMX
+├── migrations/         # Миграции Alembic
+├── create_admin.py     # Скрипт для создания первого администратора
+├── main.py             # Точка входа: подключение роутеров и статики
+├── .env                # Переменные окружения (DATABASE_URL, SECRET_KEY)
+└── requirements.txt    # Зависимости (fastapi, uvicorn, sqlalchemy, bcrypt, python-jose)

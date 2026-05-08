@@ -1,17 +1,37 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
-from fastapi.templating import Jinja2Templates
+# from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
-from app.routes import materials
+from app.routes.materials import router as materials_router
+from app.routes.auth import router as auth_router
+from app.routes.admin import router as admin_router
+from app.core.security import get_current_user, role_required
+
+# Импортируем напрямую из файлов модулей
+# from app.routes.materials import router as materials_router
+# from app.routes.warehouses import router as warehouses_router # если есть
+# from app.routes.auth import router as auth_router
 
 app = FastAPI()
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="app/templates")
-templates.env.auto_reload = False # Отключить постоянное сканирование файлов ТОЛЬКО ДЛЯ ПРОВЕРКИ
-app.include_router(materials.router)
+# templates = Jinja2Templates(directory="app/templates")
+
+# Подключаем роутеры
+app.include_router(materials_router)
+app.include_router(auth_router)
+app.include_router(admin_router)
 
 @app.get("/")
 async def root():
-   
-    return RedirectResponse(url="/materials")
+    return RedirectResponse(url="/auth/login")
+    
+@app.exception_handler(401)
+async def auth_exception_handler(request: Request, exc: Exception):
+    # return RedirectResponse(url="/auth/login")
+    # Если запрос пришел от HTMX
+    if request.headers.get("HX-Request"):
+        return Response(headers={"HX-Redirect": "/auth/login"})
+    
+    # Если это обычный переход по ссылке
+    return RedirectResponse(url="/auth/login")
