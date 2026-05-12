@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, func
 from app.models.company import Employee, UserRole
 from .base import BaseRepository
 

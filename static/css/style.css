@@ -98,3 +98,14 @@ body {
     from { opacity: 0; transform: translateY(-10px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+.status-cell:hover .status-view {
+    visibility: hidden;
+}
+.status-cell:hover .status-action {
+    display: block !important;
+}
+.btn-xs {
+    padding: 1px 5px;
+    font-size: 0.75rem;
+}

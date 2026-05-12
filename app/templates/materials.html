@@ -60,7 +60,7 @@
         </div>
         <div class="col-md-2">
             <input type="number" step="0.1" name="min_stock" class="form-control" placeholder="Мин. ост." 
-				{% if user.role.value == 'worker' %} disabled {% endif %} required>
+				{% if user.role.value == 'WORKER' %} disabled {% endif %} required>
         </div>
         <div class="col-md-2">
             {% if user.role.value != 'WORKER' %}

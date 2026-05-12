@@ -1,0 +1,54 @@
+{% for emp in employees %}
+<tr class="employee-row">
+    <td class="fw-bold">{{ emp.last_name }} {{ emp.first_name }}</td>
+    <td><span class="badge bg-light text-dark font-monospace">{{ emp.username }}</span></td>
+    <td><span class="badge bg-info bg-opacity-10 text-info">{{ emp.role.value }}</span></td>
+    <td>{{ emp.department.name if emp.department else '<span class="text-muted small">не назначен</span>' | safe }}</td>
+    
+    <!-- Колонка активности (В СЕТИ) -->
+    <td class="text-center">
+        {% if emp.last_seen %}
+            {# Сравниваем: если разница больше 120 секунд — Офлайн #}
+            {% if (now - emp.last_seen).total_seconds() < 120 %}
+                <span class="badge bg-success">● В сети</span>
+            {% else %}
+                <span class="badge bg-secondary opacity-50">○ Офлайн</span>
+            {% endif %}
+        {% else %}
+            <span class="badge bg-secondary opacity-25">Не заходил</span>
+        {% endif %}
+    </td>
+
+    <!-- Поле ДОСТУП с кнопкой при наведении -->
+    <td class="text-center position-relative status-cell" style="min-width: 150px;">
+        <div class="status-view">
+            {% if emp.is_active %}
+                <span class="text-success small"><i class="bi bi-check-circle-fill"></i> Доступен</span>
+            {% else %}
+                <span class="text-danger small"><i class="bi bi-x-circle-fill"></i> Заблокирован</span>
+            {% endif %}
+        </div>
+        <div class="status-action position-absolute top-50 start-50 translate-middle w-100" style="display: none;">
+            {% if emp.is_active %}
+                <button class="btn btn-xs btn-danger" hx-post="/admin/employees/toggle-status/{{ emp.id }}" hx-target="closest tr" hx-swap="outerHTML">
+                    Блокировать
+                </button>
+            {% else %}
+                <button class="btn btn-xs btn-success" hx-post="/admin/employees/toggle-status/{{ emp.id }}" hx-target="closest tr" hx-swap="outerHTML">
+                    Разрешить
+                </button>
+            {% endif %}
+        </div>
+    </td>
+	<!-- Кнопка УДАЛИТЬ -->
+    <td class="text-center">
+        <button class="btn btn-link text-danger p-0" 
+                hx-delete="/admin/employees/delete/{{ emp.id }}" 
+                hx-confirm="Вы уверены, что хотите удалить сотрудника {{ emp.username }}? Это действие необратимо."
+                hx-target="closest tr" 
+                hx-swap="outerHTML">
+            <i class="bi bi-trash"></i>
+        </button>
+    </td>
+</tr>
+{% endfor %}

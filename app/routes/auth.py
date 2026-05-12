@@ -50,6 +50,15 @@ async def login(
                 "error": "Неверный логин или пароль"
             }
         )
+    # ПРОВЕРКА БЛОКИРОВКИ ПРИ ВХОДЕ
+    if not user.is_active:
+        return templates.TemplateResponse(
+            request = request,
+            name = "login.html", 
+            context = { 
+                "error": "Ваш аккаунт заблокирован администратором."
+            }
+        )
 
     token = create_access_token({"sub": str(user.id), "role": user.role.value})
     
@@ -103,7 +112,7 @@ async def register(
     db: AsyncSession = Depends(get_db),
     current_admin: Employee = Depends(role_required([UserRole.SUPER_ADMIN])) # Защита
 ):
-    user_repo = UserRepository(request, db)
+    user_repo = UserRepository(Employee, db)
     # 1. Проверка уникальности
     existing_user = await user_repo.get_by_username(username)
     if existing_user:

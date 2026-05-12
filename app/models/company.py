@@ -1,8 +1,9 @@
 import sqlalchemy as sa
-from sqlalchemy import String, ForeignKey, Boolean
+from sqlalchemy import String, ForeignKey, Boolean, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base  # Используем общую базу
 import enum
+from datetime import datetime
 
 class UserRole(enum.Enum):
     SUPER_ADMIN = "SUPER_ADMIN"
@@ -40,6 +41,8 @@ class Employee(Base):
         sa.Enum(UserRole, name="userrole", create_type=False),
         default=UserRole.CLERK
     )
+ 
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     
     # РАСКОММЕНТИРУЙТЕ ЭТИ СТРОКИ:
     department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"))

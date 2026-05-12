@@ -18,39 +18,6 @@
 </head>
 <body>
 
-    <!-- <aside class="sidebar"> -->
-        <!-- <div class="sidebar-header text-primary"> -->
-            <!-- <i class="bi bi-box-seam me-2"></i> ЮМС App -->
-        <!-- </div> -->
-		<!-- <div> -->
-			<!-- <nav class="nav flex-column"> -->
-				<!-- <a href="/materials/" class="nav-link"> -->
-					<!-- <i class="bi bi-stack me-2"></i> Склад материалов -->
-				<!-- </a> -->
-				<!-- <a href="/projects/" class="nav-link"> -->
-					<!-- <i class="bi bi-briefcase me-2"></i> Проекты -->
-				<!-- </a> -->
-				
-				<!-- Добавляем ссылку на админку для ADMIN -->
-				<!-- {% if user and user.role.value == 'ADMIN' %} -->
-				<!-- <div class="mt-4 ms-3 text-muted small uppercase">Администрирование</div> -->
-				<!-- <a href="/admin/settings" class="nav-link text-warning"> -->
-					<!-- <i class="bi bi-gear-fill"></i> Настройки ERP -->
-				<!-- </a> -->
-				<!-- <a href="/employees/" class="nav-link"> -->
-					<!-- <i class="bi bi-people"></i> Сотрудники -->
-				<!-- </a> -->
-				<!-- {% endif %} -->
-			<!-- </nav> -->
-		<!-- </div>	 -->
-		<!-- КНОПКА ВЫХОДА ДЛЯ ВСЕХ (включая Worker) -->
-		<!-- <div class="nav flex-column mb-3 border-top pt-2"> -->
-			<!-- <a href="/auth/logout" class="nav-link text-danger d-flex align-items-center"> -->
-				<!-- <i class="bi bi-box-arrow-left me-2"></i> -->
-				<!-- <span>Выход ({{ user.username }})</span> -->
-			<!-- </a> -->
-		<!-- </div> -->
-    <!-- </aside> -->
 	<aside class="sidebar d-flex flex-column p-3 bg-light" style="width: 280px; height: 100vh;">
 		<a href="/" class="d-flex align-items-center mb-3 link-dark text-decoration-none">
 			<span class="fs-4 fw-bold">ЮМС App</span>
@@ -94,9 +61,19 @@
 			<!-- Панель управления только для ОДНОГО админа -->
 			{% if user.role.value == 'SUPER_ADMIN' %}
 			<hr>
+			<div class="px-3 mb-2">
+				<span class="text-uppercase small fw-bold text-muted" style="letter-spacing: 1px;">
+					Администрирование
+				</span>
+			</div>
 			<li>
-				<a href="/admin/employees" class="nav-link link-dark fw-bold text-danger">
-					<i class="bi bi-gear-fill me-2"></i> Настройки и Сотрудники
+				<a href="/admin/employees" class="nav-link link-dark">
+					<i class="bi bi-people-fill me-2"></i> Настройка Сотрудники
+				</a>
+			</li>
+			<li>
+				<a href="/admin/departments" class="nav-link link-dark">
+					<i class="bi bi-diagram-3-fill me-2"></i> Настройка Отделы
 				</a>
 			</li>
 			{% endif %}

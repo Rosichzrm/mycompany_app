@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import RedirectResponse
 # from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
@@ -6,6 +6,9 @@ from app.routes.materials import router as materials_router
 from app.routes.auth import router as auth_router
 from app.routes.admin import router as admin_router
 from app.core.security import get_current_user, role_required
+
+from datetime import datetime
+from sqlalchemy import update
 
 # Импортируем напрямую из файлов модулей
 # from app.routes.materials import router as materials_router
@@ -35,3 +38,13 @@ async def auth_exception_handler(request: Request, exc: Exception):
     
     # Если это обычный переход по ссылке
     return RedirectResponse(url="/auth/login")
+    
+@app.middleware("http")
+async def update_last_seen(request: Request, call_next):
+    # Пытаемся получить пользователя из текущей сессии
+    # (Это упрощенный пример, логика зависит от того, как вытаскивается user)
+    response = await call_next(request)
+    
+    # Если пользователь авторизован (проверяем наличие куки или зависимость)
+    # Здесь можно добавить логику обновления last_seen в БД
+    return response
