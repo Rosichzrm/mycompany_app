@@ -14,9 +14,8 @@ body {
     overflow-x: hidden;
 }
 
+/* СТИЛИ БОКОВОГО МЕНЮ (SIDEBAR) */
 .sidebar {
-	/* display: flex; */
-    /* flex-direction: column; */
     width: var(--sidebar-width);
     height: 100vh;
     position: fixed;
@@ -26,8 +25,9 @@ body {
     border-right: 1px solid #e9ecef;
     z-index: 1000;
     transition: all 0.3s ease;
-	height: 100vh;
-    justify-content: space-between; /* Распределяет контент: меню сверху, выход снизу */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
 .sidebar-header {
@@ -47,9 +47,8 @@ body {
 .nav-link:hover, .nav-link.active {
     color: var(--accent-color);
     background: #f0f7ff;
-	/* background: rgba(0, 123, 255, 0.1); */
     border-left-color: var(--accent-color);
-	border-radius: 5px;
+    border-radius: 5px;
 }
 
 .main-content {
@@ -58,12 +57,16 @@ body {
     min-height: 100vh;
 }
 
+/* ЭФФЕКТ МАТОВОГО СТЕКЛА (GLASS-CARD) */
+/* Объединено в одно чистое правило для исключения мерцания и конфликтов прозрачности */
 .glass-card {
-    background: #ffffff;
-    border: none;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.4) !important;
     border-radius: 12px;
     box-shadow: var(--card-shadow);
-    transition: transform 0.2s, box-shadow 0.2s;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .glass-card:hover {
@@ -71,21 +74,19 @@ body {
     box-shadow: var(--card-hover-shadow);
 }
 
-/* Анимация пульсации для скелетона */
-@keyframes skeleton-pulse {
-    0% { background-color: #e9ecef; }
-    50% { background-color: #f8f9fa; }
-    100% { background-color: #e9ecef; }
-}
-
-.skeleton {
-    animation: skeleton-pulse 1.5s infinite;
+/* МИКРО-КНОПКИ ДЛЯ КОМПАКТНЫХ ТАБЛИЦ */
+.btn-xs {
+    padding: 1px 5px;
+    font-size: 0.75rem;
     border-radius: 4px;
-    display: inline-block;
-    height: 1em;
-    width: 100%;
 }
 
+/* ИНДИКАТОРЫ ЗАГРУЗКИ HTMX */
+.htmx-indicator { display: none; }
+.htmx-request .htmx-indicator { display: inline-block; }
+.htmx-request.htmx-indicator { display: inline-block; }
+
+/* ДИНАМИЧЕСКИЙ ВЫВОД ОШИБОК И АНИМАЦИИ */
 #transfer-error {
     transition: all 0.3s ease-in-out;
 }
@@ -99,13 +100,25 @@ body {
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* ПЛАВНОЕ ПОЯВЛЕНИЕ КНОПОК ПРИ НАВЕДЕНИИ (HOVER УПРАВЛЕНИЕ) */
 .status-cell:hover .status-view {
     visibility: hidden;
 }
 .status-cell:hover .status-action {
     display: block !important;
 }
-.btn-xs {
-    padding: 1px 5px;
-    font-size: 0.75rem;
+
+/* АНИМАЦИЯ ПУЛЬСАЦИИ ДЛЯ СКЕЛЕТОНОВ */
+@keyframes skeleton-pulse {
+    0% { background-color: #e9ecef; }
+    50% { background-color: #f8f9fa; }
+    100% { background-color: #e9ecef; }
+}
+
+.skeleton {
+    animation: skeleton-pulse 1.5s infinite;
+    border-radius: 4px;
+    display: inline-block;
+    height: 1em;
+    width: 100%;
 }

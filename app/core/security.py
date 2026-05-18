@@ -1,12 +1,10 @@
 from fastapi import Depends, HTTPException, status, Request
 from jose import jwt, JWTError
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import update
 from app.models.company import Employee, UserRole
 from app.repositories.user import UserRepository
 from app.core.database import get_db
-# Импортируем константы из вашего сервиса
 from app.services.auth import SECRET_KEY, ALGORITHM 
 
 async def get_current_user(request: Request, db: AsyncSession = Depends(get_db)):
@@ -17,7 +15,6 @@ async def get_current_user(request: Request, db: AsyncSession = Depends(get_db))
         raise HTTPException(status_code=401)
 
     try:
-        # Теперь ключ всегда совпадает с тем, что использовался при создании
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = payload.get("sub")
         if not user_id:
@@ -25,7 +22,8 @@ async def get_current_user(request: Request, db: AsyncSession = Depends(get_db))
     except JWTError:
         raise HTTPException(status_code=401)
         
-    user_repo = UserRepository(Employee, db) 
+    # КРИТИЧЕСКИЙ ФИКС: Передаем только сессию db, модель зафиксирована в самом классе
+    user_repo = UserRepository(db) 
     user = await user_repo.get_by_id(int(user_id))
     
     if not user:
@@ -33,13 +31,12 @@ async def get_current_user(request: Request, db: AsyncSession = Depends(get_db))
         
     # ПРОВЕРКА БЛОКИРОВКИ
     if not user.is_active:
-        # Если это HTMX запрос, отправляем редирект через заголовок
         if request.headers.get("HX-Request"):
             raise HTTPException(status_code=401, headers={"HX-Redirect": "/auth/login"})
         raise HTTPException(status_code=401)
         
-    # Обновляем время активности
-    user.last_seen = datetime.utcnow()
+    # Обновляем время активности (naive UTC для корректного real-time отслеживания)
+    user.last_seen = datetime.now(timezone.utc).replace(tzinfo=None)
     await db.commit() 
  
     return user

@@ -1,0 +1,10 @@
+{% import "projects/macros/tabs.html" as tab_macros %}
+
+{# Защитный маппинг типов для Jinja2 #}
+{% if current_category is string %}
+    {% set target_category_enum = file_categories[current_category] %}
+{% else %}
+    {% set target_category_enum = current_category %}
+{% endif %}
+
+{{ tab_macros.render_file_table(project, target_category_enum) }}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Хлебные крошки и заголовок -->
+    <div class="mb-4">
+        <a href="/pto/tasks" class="text-decoration-none text-muted small"><i class="bi bi-arrow-left"></i> Вернуться к списку объектов</a>
+        <h2 class="mt-2 fw-bold text-dark">{{ project.name }}</h2>
+        <p class="text-muted"><i class="bi bi-geo-alt-fill text-primary"></i> {{ project.address or 'Адрес не указан' }}</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- ЛЕВАЯ КОЛОНКА: ИНФОРМАЦИЯ О ДОГОВОРЕ И ФАЙЛЫ -->
+        <div class="col-lg-4">
+            <!-- Карточка договора -->
+            <div class="card glass-card border-0 p-3 mb-4">
+                <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-file-earmark-text me-2"></i>Данные контракта</h5>
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2"><strong>Номер:</strong> {{ project.contract_number or '—' }}</li>
+                    <li class="mb-2"><strong>Дата договора:</strong> {{ project.contract_date.strftime('%d.%m.%Y') if project.contract_date else '—' }}</li>
+                    <li class="mb-2"><strong>Сумма подряда:</strong> 
+                        {% if project.contract_price %}
+                            <span class="text-success fw-bold">{{ "{:,.2f}".format(project.contract_price) }} руб.</span>
+                        {% else %}—{% endif %}
+                    </li>
+                    <li><strong>Срок сдачи:</strong> <span class="text-danger">{{ project.deadline.strftime('%d.%m.%Y') if project.deadline else '—' }}</span></li>
+                </ul>
+            </div>
+
+            <!-- Модуль Файлов/Документов объекта -->
+            <div class="card glass-card border-0 p-3">
+                <h5 class="fw-bold mb-3"><i class="bi bi-folder2-open text-warning me-2"></i>Исполнительная документация</h5>
+                
+                <!-- Форма загрузки файла (HTMX AJAX загрузка файла) [2] -->
+                <form hx-post="/pto/projects/{{ project.id }}/upload-file" 
+                      hx-encoding="multipart/form-data" 
+                      hx-target="#files-container" 
+                      hx-swap="innerHTML"
+                      class="mb-3">
+                    <div class="input-group input-group-sm">
+                        <input type="file" name="file" class="form-control" required>
+                        <button class="btn btn-primary" type="submit">Загрузить</button>
+                    </div>
+                </form>
+
+                <!-- Контейнер со списком файлов -->
+                <div id="files-container">
+                    {% include "partials/project_files_list.html" with context %}
+                </div>
+            </div>
+        </div>
+
+        <!-- ПРАВАЯ КОЛОНКА: ЗДЕСЬ БУДЕТ НАША КАНБАН-ДОСКА ЗАДАЧ -->
+        <div class="col-lg-8">
+            <div class="card glass-card border-0 p-3 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-kanban text-info me-2"></i>Сменные наряды и задачи</h5>
+                <!-- Место под Канбан-доску -->
+                <div class="alert alert-light text-center border-dashed py-5">
+                    <i class="bi bi-tools fs-2 text-muted"></i>
+                    <p class="text-muted mt-2 mb-0">Канбан-доска на стадии интеграции контента.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,40 +1,67 @@
-<div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content glass-card border-0">
-        <div class="modal-header border-0">
-            <h5 class="modal-title fw-bold">Перемещение: {{ material.name }}</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+<!-- ФИКС: Корневым тегом должна быть modal-content, так как modal-dialog уже есть в base.html -->
+<div class="modal-content glass-card border-0 shadow">
+    <div class="modal-header border-0 bg-light rounded-top-3">
+        <h5 class="modal-title fw-bold text-dark">
+            <i class="bi bi-arrow-left-right text-primary me-2"></i>Перемещение ТМЦ
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    
+    <!-- Контейнер для вывода ошибок валидации (цель для бэкенд заголовка HX-Retarget) -->
+    <div id="transfer-error" class="px-3 pt-2"></div>
+    
+    <form hx-post="/materials/transfer/{{ material.id }}" 
+          hx-target="#materials-grid" 
+          hx-swap="innerHTML"
+          onsubmit="if(this.from_warehouse_id.value === this.to_warehouse_id.value){ alert('Склад отправления и склад назначения не могут совпадать!'); return false; }">
+          
+        <div class="modal-body p-4">
+            <!-- Справочная информация о материале -->
+            <div class="mb-3 p-2 bg-light text-dark rounded small text-secondary">
+                <strong>Номенклатура:</strong> {{ material.name }}<br>
+                <strong>Базовая единица:</strong> {{ material.unit }}
+            </div>
+
+            <!-- Поле: Склад-донор -->
+            <div class="mb-3">
+                <label class="form-label small fw-semibold text-secondary">Откуда (Склад списания):</label>
+                <select name="from_warehouse_id" class="form-select border-secondary-subtle" required>
+                    {% for stock in material.stocks if stock.amount > 0 %}
+                    <option value="{{ stock.warehouse_id }}">
+                        {{ stock.warehouse.name }} (Доступно: {{ stock.amount | round(2) }} {{ material.unit }})
+                    </option>
+                    {% else %}
+                    <option value="" disabled selected>Нет доступных остатков ни на одном складе</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Поле: Склад-получатель -->
+            <div class="mb-3">
+                <label class="form-label small fw-semibold text-secondary">Куда (Склад зачисления):</label>
+                <select name="to_warehouse_id" class="form-select border-secondary-subtle" required>
+                    {% for wh in all_warehouses %}
+                    <option value="{{ wh.id }}">{{ wh.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Поле: Объем -->
+            <div class="mb-0">
+                <label class="form-label small fw-semibold text-secondary">Количество для перевода ({{ material.unit }}):</label>
+                <div class="input-group">
+                    <input type="number" name="amount" step="0.01" min="0.01" class="form-control border-secondary-subtle p-2 font-monospace" placeholder="0.00" required>
+                    <span class="input-group-text bg-light text-muted font-monospace">{{ material.unit }}</span>
+                </div>
+            </div>
         </div>
-		<div id="transfer-error" class="px-3 pt-2"></div>
-		<form hx-post="/materials/transfer/{{ material.id }}" 
-			  hx-target="#materials-grid" 
-			  hx-swap="innerHTML"
-			  hx-target-400="#transfer-error"> <!-- Если используешь расширение htmx response-targets -->
-			  
-			<div class="modal-body">
-				<div class="mb-3">
-					<label class="small text-muted">Откуда (Склад):</label>
-					<select name="from_warehouse_id" class="form-select" required>
-						{% for stock in material.stocks %}
-						<option value="{{ stock.warehouse_id }}">{{ stock.warehouse.name }} (Остаток: {{ stock.amount }})</option>
-						{% endfor %}
-					</select>
-				</div>
-				<div class="mb-3">
-					<label class="small text-muted">Куда (Склад):</label>
-					<select name="to_warehouse_id" class="form-select" required>
-						{% for wh in all_warehouses %}
-						<option value="{{ wh.id }}">{{ wh.name }}</option>
-						{% endfor %}
-					</select>
-				</div>
-				<div class="mb-3">
-					<label class="small text-muted">Количество ({{ material.unit }}):</label>
-					<input type="number" name="amount" step="0.1" class="form-control" placeholder="0.0" required>
-				</div>
-			</div>
-			<div class="modal-footer border-0">
-				<button type="submit" class="btn btn-primary w-100">Выполнить перемещение</button>
-			</div>
-		</form>
-	</div>
+
+        <div class="modal-footer border-0 bg-light rounded-bottom-3 p-3">
+            <button type="button" class="btn btn-outline-secondary px-3 mb-0" data-bs-dismiss="modal">Отмена</button>
+            <button type="submit" class="btn btn-primary px-4 mb-0 d-inline-flex align-items-center">
+                <span class="htmx-indicator spinner-border spinner-border-sm me-2" role="status"></span>
+                Провести перемещение
+            </button>
+        </div>
+    </form>
 </div>

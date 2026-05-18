@@ -18,30 +18,30 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 // Работа с модальным окном!!!!
-// Ждем, пока HTMX загрузит контент в наш контейнер для модалок
 document.body.addEventListener('htmx:afterSwap', function(evt) {
-    if (evt.detail.target.id === "modals-here") {
-        // Находим элемент модалки
+    if (evt.detail.target.id === "modals-here" || evt.detail.target.id === "modal-content") {
         const modalElement = document.getElementById('modals-here');
-        // Создаем экземпляр Bootstrap Modal
-        const modal = new bootstrap.Modal(modalElement);
-        // Показываем его
-        modal.show();
+        
+        // КРИТИЧЕСКИЙ ФИКС: Инициализируем и показываем, только если окно еще НЕ открыто
+        let modal = bootstrap.Modal.getInstance(modalElement);
+        if (!modal) {
+            modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        }
     }
 });
 
-// Опционально: очистка содержимого после закрытия, чтобы при следующем открытии не мелькало старое
+// Мягкая очистка без затирания структуры DOM для будущих hx-target
 document.body.addEventListener('hidden.bs.modal', function (event) {
     if (event.target.id === 'modals-here') {
-        document.getElementById('modals-here').innerHTML = '<div class="modal-dialog modal-dialog-centered" id="modal-content"></div>';
+        const modalContent = document.getElementById('modal-content');
+        if (modalContent) { modalContent.innerHTML = ''; }
     }
 });
 
-// Слушаем событие 'closeModal', которое прилетает в заголовке от сервера
+// Закрытие по триггеру от сервера (HX-Trigger: closeModal)
 document.body.addEventListener('closeModal', function() {
     const modalElement = document.getElementById('modals-here');
     const modal = bootstrap.Modal.getInstance(modalElement);
-    if (modal) {
-        modal.hide();
-    }
+    if (modal) { modal.hide(); }
 });

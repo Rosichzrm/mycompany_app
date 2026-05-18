@@ -1,16 +1,15 @@
 from __future__ import annotations
-from sqlalchemy import select, or_
-from sqlalchemy.orm import selectinload  # Важно для асинхронной загрузки связей
+from typing import List, Optional
+from sqlalchemy import select, or_, delete as sqlalchemy_delete
+from sqlalchemy.orm import selectinload
 from app.repositories.base import BaseRepository
 from app.models.warehouse import Material, Stock, Warehouse, MaterialTransaction
-from sqlalchemy.ext.asyncio import AsyncSession
 
 class MaterialRepository(BaseRepository[Material]):
-    def __init__(self, db: AsyncSession):
-        super().__init__(model=Material, db=db)
-        
-    async def get_all(self):
-        """Переопределяем get_all, чтобы сразу подгружать склады"""
+    model = Material  # ФИКС: Декларативная привязка модели для базового класса
+
+    async def get_all(self) -> List[Material]:
+        """Возвращает все материалы с предзагрузкой остатков и складов для исключения MissingGreenlet"""
         stmt = (
             select(self.model)
             .options(
@@ -19,13 +18,9 @@ class MaterialRepository(BaseRepository[Material]):
         )
         result = await self.db.execute(stmt)
         return result.scalars().all()
-    
-    # Можно добавить специфичный метод, например, поиск материалов, которые заканчиваются
-    #def get_low_stock(self):
-        #return self.db.query(self.model).filter(self.model.quantity <= self.model.min_stock).all()
         
-    async def get_by_id(self, id: int):
-        """Переопределяем для формы перемещения"""
+    async def get_by_id(self, id: int) -> Optional[Material]:
+        """Получает материал по ID с полной картой остатков для форм перемещения/пополнения ТМЦ"""
         stmt = (
             select(self.model)
             .where(self.model.id == id)
@@ -36,17 +31,14 @@ class MaterialRepository(BaseRepository[Material]):
         result = await self.db.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def search(self, query: str):
+    async def search(self, query: str) -> List[Material]:
+        """Поиск материалов 'на лету' по текстовому совпадению с ilike"""
         if not query:
             return await self.get_all()
         
         stmt = (
             select(self.model)
-            .where(
-                or_(
-                    self.model.name.ilike(f"%{query}%")
-                )
-            )
+            .where(self.model.name.ilike(f"%{query}%"))
             .options(
                 selectinload(self.model.stocks).selectinload(Stock.warehouse)
             )
@@ -54,8 +46,11 @@ class MaterialRepository(BaseRepository[Material]):
         result = await self.db.execute(stmt)
         return result.scalars().all()
        
-    async def add_stock(self, material_id: int, warehouse_id: int, amount: float):
-        # 1. Ищем, есть ли уже этот материал на этом складе
+    async def add_stock(self, material_id: int, warehouse_id: int, amount: float, auto_commit: bool = True):
+        """
+        Внутренний метод начисления остатка ТМЦ на склад.
+        Параметр auto_commit позволяет объединять вызов в единую атомарную транзакцию.
+        """
         stmt = select(Stock).where(
             Stock.material_id == material_id, 
             Stock.warehouse_id == warehouse_id
@@ -66,11 +61,9 @@ class MaterialRepository(BaseRepository[Material]):
         if stock:
             stock.amount += amount
         else:
-            # Если нет — создаем новую запись
             stock = Stock(material_id=material_id, warehouse_id=warehouse_id, amount=amount)
             self.db.add(stock)
         
-        # 2. Логируем транзакцию
         transaction = MaterialTransaction(
             material_id=material_id,
             type="arrival",
@@ -78,20 +71,19 @@ class MaterialRepository(BaseRepository[Material]):
         )
         self.db.add(transaction)
         
-        await self.db.commit()
+        if auto_commit:
+            await self.db.commit()
     
-    async def create_with_stock(self, obj_in_data: dict, warehouse_id: int = 1):
-        # Извлекаем количество, чтобы оно не ушло в таблицу Material (там теперь этого поля нет)
+    async def create_with_stock(self, obj_in_data: dict, warehouse_id: int = 1) -> Material:
+        """Создает новый номенклатурный номер и сразу инициализирует его стартовый остаток"""
         quantity_to_add = obj_in_data.pop("quantity", 0.0)
 
-        # 1. Создаем сам материал
         new_material = self.model(**obj_in_data)
         self.db.add(new_material)
 
-        # Flush позволяет получить ID нового материала, не закрывая транзакцию
+        # Выделяем ID без фиксации транзакции (генерация SEQUENCE в PostgreSQL)
         await self.db.flush() 
 
-        # 2. Создаем запись остатка на складе
         new_stock = Stock(
             material_id=new_material.id,
             warehouse_id=warehouse_id,
@@ -99,30 +91,26 @@ class MaterialRepository(BaseRepository[Material]):
         )
         self.db.add(new_stock)
 
-        # 3. Фиксируем всё в базе
         await self.db.commit()
         await self.db.refresh(new_material)
         return new_material 
         
     async def delete(self, id: int) -> bool:
-        from sqlalchemy import delete as sqlalchemy_delete
-        
-        # 1. Удаляем все связанные данные из дочерних таблиц
-        # Сначала остатки на складах
+        """
+        Каскадное удаление карточки материала. 
+        Внимание: для сохранения финансового аудита рекомендуется в будущем заменить на флаг is_deleted
+        """
         await self.db.execute(sqlalchemy_delete(Stock).where(Stock.material_id == id))
-        # Затем историю транзакций
         await self.db.execute(sqlalchemy_delete(MaterialTransaction).where(MaterialTransaction.material_id == id))
         
-        # 2. Теперь удаляем сам материал из основной таблицы
         stmt = sqlalchemy_delete(self.model).where(self.model.id == id)
         result = await self.db.execute(stmt)
         
         await self.db.commit()
         return result.rowcount > 0        
         
-        
     async def transfer_stock(self, material_id: int, from_wh_id: int, to_wh_id: int, amount: float):
-        # 1. Ищем запись "Откуда"
+        """Атомарный межскладской перевод ТМЦ защищенный единым commit-блоком"""
         stmt_from = select(Stock).where(
             Stock.material_id == material_id, 
             Stock.warehouse_id == from_wh_id
@@ -133,14 +121,13 @@ class MaterialRepository(BaseRepository[Material]):
         if not stock_from or stock_from.amount < amount:
             raise ValueError(f"Недостаточно товара на складе (доступно: {stock_from.amount if stock_from else 0})")
 
-        # 2. Уменьшаем остаток
+        # 1. Списание со склада-донора
         stock_from.amount -= amount
 
-        # 3. Увеличиваем остаток "Куда" (используем наш готовый метод add_stock)
-        await self.add_stock(material_id, to_wh_id, amount)
+        # 2. Начисление на склад-получатель БЕЗ промежуточного коммита (auto_commit=False)
+        await self.add_stock(material_id, to_wh_id, amount, auto_commit=False)
         
-        # 4. Логируем перемещение (add_stock создаст запись arrival, 
-        # можно добавить еще одну для списания с первого склада)
+        # 3. Логирование операции расхода для первого склада
         departure_trans = MaterialTransaction(
             material_id=material_id,
             type="transfer_out",
@@ -148,6 +135,29 @@ class MaterialRepository(BaseRepository[Material]):
         )
         self.db.add(departure_trans)
 
+        # 4. ФИКС: Единая точка фиксации всей цепочки изменений в СУБД
         await self.db.commit()
 
+    async def remove_stock(self, material_id: int, warehouse_id: int, amount: float):
+        """Списание (расход) материалов со склада"""
+        stmt = select(Stock).where(
+            Stock.material_id == material_id, 
+            Stock.warehouse_id == warehouse_id
+        )
+        result = await self.db.execute(stmt)
+        stock = result.scalar_one_or_none()
+
+        if not stock or stock.amount < amount:
+            raise ValueError(f"Недостаточно материалов для списания (доступно: {stock.amount if stock else 0})")
+
+        # Уменьшаем остаток
+        stock.amount -= amount
         
+        # Логируем транзакцию расхода (строго "departure")
+        transaction = MaterialTransaction(
+            material_id=material_id,
+            type="departure",
+            quantity=amount
+        )
+        self.db.add(transaction)
+        await self.db.commit()

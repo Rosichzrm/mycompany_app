@@ -1,15 +1,23 @@
+{% set current_time = get_now() %}
 {% for emp in employees %}
 <tr class="employee-row">
     <td class="fw-bold">{{ emp.last_name }} {{ emp.first_name }}</td>
     <td><span class="badge bg-light text-dark font-monospace">{{ emp.username }}</span></td>
     <td><span class="badge bg-info bg-opacity-10 text-info">{{ emp.role.value }}</span></td>
-    <td>{{ emp.department.name if emp.department else '<span class="text-muted small">не назначен</span>' | safe }}</td>
+    <!-- <td>{{ emp.department.name if emp.department else '<span class="text-muted small">не назначен</span>' | safe }}</td> -->
+	<td>
+        {% if emp.department %}
+            {{ emp.department.name }}
+        {% else %}
+            <span class="text-muted small">не назначен</span>
+        {% endif %}
+    </td>
     
     <!-- Колонка активности (В СЕТИ) -->
     <td class="text-center">
         {% if emp.last_seen %}
             {# Сравниваем: если разница больше 120 секунд — Офлайн #}
-            {% if (now - emp.last_seen).total_seconds() < 120 %}
+            {% if (current_time - emp.last_seen).total_seconds() < 120 %}
                 <span class="badge bg-success">● В сети</span>
             {% else %}
                 <span class="badge bg-secondary opacity-50">○ Офлайн</span>

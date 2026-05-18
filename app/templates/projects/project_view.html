@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "projects/macros/tabs.html" as tab_macros %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Навигационная цепочка и карточка объекта -->
+    <div class="card mb-4 shadow-sm border-0 bg-light">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="badge mb-2 {% if project.project_type.name == 'CONSTRUCTION' %}bg-primary{% elif project.project_type.name == 'SAFETY' %}bg-danger{% else %}bg-info{% endif %}">
+                        {{ project.project_type.value }}
+                    </span>
+                    <h1 class="h3 card-title mb-1">{{ project.name }}</h1>
+                    <p class="text-muted mb-0 small"><i class="bi bi-geo-alt-fill me-1"></i>{{ project.address or 'Адрес не указан' }}</p>
+                </div>
+                <span class="badge {% if project.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">
+                    {{ 'В работе' if project.status == 'active' else 'Архив' }}
+                </span>
+            </div>
+            
+            {% if project.contract_number %}
+            <div class="row g-3 mt-2 pt-2 border-top border-secondary border-opacity-10 small text-muted">
+                <div class="col-auto"><strong>Договор:</strong> № {{ project.contract_number }}</div>
+                <div class="col-auto"><strong>От:</strong> {{ project.contract_date.strftime('%d.%m.%Y') if project.contract_date else '—' }}</div>
+                <div class="col-auto"><strong>Сумма:</strong> {{ "{:,.2f}".format(project.contract_price).replace(",", " ") if project.contract_price else '0.00' }} ₽</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Блок интерфейса вкладок документов (7 вкладок из ТЗ) -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-transparent pb-0 border-0">
+            <ul class="nav nav-tabs card-header-tabs" id="projectFileTabs" role="tablist">
+                {{ tab_macros.render_tab_link(file_categories.OVERVIEW, is_active=True) }}
+                {{ tab_macros.render_tab_link(file_categories.CONTRACT) }}
+                {{ tab_macros.render_tab_link(file_categories.SUPPLY) }}
+                {{ tab_macros.render_tab_link(file_categories.REGULATIONS) }}
+                {{ tab_macros.render_tab_link(file_categories.ID) }}
+                {{ tab_macros.render_tab_link(file_categories.EXECUTION) }}
+                {{ tab_macros.render_tab_link(file_categories.SAFETY) }}
+            </ul>
+        </div>
+        
+        <div class="tab-content card-body" id="projectFileTabsContent">
+            {{ tab_macros.render_tab_pane(project, file_categories.OVERVIEW, is_active=True) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.CONTRACT) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.SUPPLY) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.REGULATIONS) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.ID) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.EXECUTION) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.SAFETY) }}
+        </div>
+    </div>
+</div>
+{% endblock %}

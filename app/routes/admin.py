@@ -9,7 +9,7 @@ from app.core.database import get_db
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi.responses import HTMLResponse, RedirectResponse  # <-- Добавьте RedirectResponse сюда
 
@@ -94,7 +94,6 @@ async def admin_employees(
             "employees": employees,
             "departments": departments,
             "roles": [r.value for r in UserRole],
-            "now": datetime.utcnow()
         }
     )
     
@@ -115,7 +114,6 @@ async def get_employees_table(
         name="partials/employees_table_rows.html",
         context={
             "employees": employees, 
-            "now": datetime.utcnow()
         }
     )
 @router.post("/employees/toggle-status/{user_id}")
@@ -152,7 +150,6 @@ async def toggle_user_status(
         name="partials/employees_table_rows.html",
         context={
             "employees": [user], 
-            "now": datetime.utcnow()
         }
     )
 @router.delete("/employees/delete/{user_id}")

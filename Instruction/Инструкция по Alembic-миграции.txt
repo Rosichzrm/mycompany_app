@@ -1,0 +1,9 @@
+Генерация миграции
+
+alembic revision --autogenerate -m "add_projects_tasks_and_last_seen"
+
+Проверка файла по пути migrations/versions/последний файл
+
+Применение миграции
+
+alembic upgrade head

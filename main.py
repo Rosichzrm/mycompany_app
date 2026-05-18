@@ -6,6 +6,7 @@ from app.routes.materials import router as materials_router
 from app.routes.auth import router as auth_router
 from app.routes.admin import router as admin_router
 from app.core.security import get_current_user, role_required
+from app.routes.projects import router as projects_router
 
 from datetime import datetime
 from sqlalchemy import update
@@ -24,6 +25,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 app.include_router(materials_router)
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(projects_router)
 
 @app.get("/")
 async def root():

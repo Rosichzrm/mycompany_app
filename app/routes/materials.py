@@ -1,132 +1,139 @@
+import os
+import anyio
 from fastapi import APIRouter, Depends, Request, Form, HTTPException, Response, status
-# from fastapi.templating import Jinja2Templates
-from sqlalchemy.ext.asyncio import AsyncSession # Импортируем асинхронную сессию
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+
 from app.core.database import get_db
-from app.repositories.material import MaterialRepository
-from app.models.warehouse import Warehouse, Stock, MaterialTransaction
 from app.core.templates import templates
-from app.routes.auth import get_current_user
-from app.models.company import UserRole
+from app.core.security import get_current_user, role_required
+from app.models.company import Employee, UserRole
+from app.models.warehouse import Warehouse, Stock, MaterialTransaction
+from app.repositories.material import MaterialRepository
 
 router = APIRouter(prefix="/materials", tags=["Materials"])
-# templates = Jinja2Templates(directory="app/templates")
 
-@router.get("/")
+# Глобальный пул ролей, имеющих доступ к складскому терминалу ERP
+ALLOWED_WAREHOUSE_ROLES = [
+    UserRole.SUPER_ADMIN,
+    UserRole.CHIEF_ENGINEER,
+    UserRole.WAREHOUSE_KEEPER,
+    UserRole.SUPPLY_OFFICER,
+    UserRole.PRODUCTION_MASTER
+]
+
+@router.get("/", response_class=HTMLResponse)
 async def list_materials(
     request: Request, 
     db: AsyncSession = Depends(get_db),
-    user = Depends(get_current_user)    
+    user: Employee = Depends(role_required(ALLOWED_WAREHOUSE_ROLES))    
 ):
     repo = MaterialRepository(db)
     all_materials = await repo.get_all() 
     
-    # Получаем список всех складов для формы добавления
-    result = await db.execute(select(Warehouse))
+    # Получаем список всех складов для инициализации выпадающих списков
+    result = await db.execute(select(Warehouse).order_by(Warehouse.name))
     all_warehouses = result.scalars().all()
     
     return templates.TemplateResponse(
         request=request,
         name="materials.html",
         context={
+            "request": request,
             "user": user,
             "materials": all_materials, 
-            "warehouses": all_warehouses  # Передаем склады в шаблон
+            "warehouses": all_warehouses
         }
     )
     
-@router.post("/add")
+@router.post("/add", response_class=HTMLResponse)
 async def add_material(
     request: Request,
     name: str = Form(...),
     unit: str = Form(...),
     quantity: float = Form(...),
     min_stock: float = Form(...),
-    warehouse_id: int = Form(...), # Получаем ID из формы
+    warehouse_id: int = Form(...),
     db: AsyncSession = Depends(get_db),
-    user=Depends(get_current_user)
+    user: Employee = Depends(role_required(ALLOWED_WAREHOUSE_ROLES))
 ):
-    repo = MaterialRepository(db)
-    
-    # if user.role not in [UserRole.ADMIN, UserRole.MANAGER]:
-        # raise HTTPException(
-            # status_code=status.HTTP_403_FORBIDDEN, 
-            # detail="У вас нет прав для добавления материалов"
-        # )
-    
-    if user.role != UserRole.ADMIN and user.role != UserRole.MANAGER:
-        # Если это HTMX запрос, можно вернуть ошибку, которую увидит пользователь
+    # Жесткая проверка прав: создавать номенклатуру могут только админы, кладовщики и снабженцы
+    if user.role not in [UserRole.SUPER_ADMIN, UserRole.WAREHOUSE_KEEPER, UserRole.SUPPLY_OFFICER]:
         return templates.TemplateResponse(
             request=request,
             name="partials/error_message.html",
-            context={"message": "У вас нет прав для добавления товаров."}
+            context={"request": request, "message": "У вас нет прав для добавления новых ТМЦ."},
+            headers={"HX-Retarget": "#warehouse-error-container"} # Направляем в контейнер ошибок формы
         )
         
-    # Теперь вызываем специальный метод, который раскидает данные по таблицам
+    repo = MaterialRepository(db)
     await repo.create_with_stock({
         "name": name, 
         "unit": unit, 
         "min_stock": min_stock,
-        "quantity": quantity  # Это число уйдет в таблицу Stock
+        "quantity": quantity  
     }, warehouse_id=warehouse_id)
     
-    # Получаем обновленный список (уже с подгруженными складами благодаря selectinload)
+    # Возвращаем обновленный список с обязательной передачей пользователя для предотвращения MissingGreenlet/UndefinedError
     materials_list = await repo.get_all()
-    
     return templates.TemplateResponse(
-        request=request, # Явно указываем имя аргумента
+        request=request, 
         name="partials/materials_list.html",
-        context={"materials": materials_list} # Контекст отдельно
+        context={"request": request, "materials": materials_list, "user": user},
+        headers={"HX-Trigger": "closeModal"} # Сигнализируем JS закрыть окно добавления
     )
     
 @router.delete("/delete/{material_id}")
 async def delete_material(
     material_id: int, 
     db: AsyncSession = Depends(get_db),
-    user = Depends(get_current_user) # Защищаем
+    user: Employee = Depends(role_required([UserRole.SUPER_ADMIN, UserRole.WAREHOUSE_KEEPER]))
 ):
-    
-    if user.role != UserRole.ADMIN:
-        raise HTTPException(status_code=403, detail="Только админ может удалять")
-    
     repo = MaterialRepository(db)
-    # Добавляем await для удаления
     success = await repo.delete(material_id)
     if success:
         return Response(status_code=200)
     return Response(status_code=404)
     
-@router.get("/search")
-async def search_materials(request: Request, search: str = "", db: AsyncSession = Depends(get_db)):
+@router.get("/search", response_class=HTMLResponse)
+async def search_materials(
+    request: Request, 
+    search: str = "", 
+    db: AsyncSession = Depends(get_db),
+    user: Employee = Depends(role_required(ALLOWED_WAREHOUSE_ROLES))
+):
     repo = MaterialRepository(db)
-    # Здесь ты уже правильно использовал await
     filtered_materials = await repo.search(search)
     
     return templates.TemplateResponse(
         request=request,
         name="partials/materials_list.html",
-        context={"materials": filtered_materials}
+        context={"request": request, "materials": filtered_materials, "user": user}
     )
     
-# 1. Показать форму (GET)
-# Для маленькой кнопки (перемещение между складами)
-@router.get("/transfer/{material_id}")
-async def get_transfer_form(material_id: int, request: Request, db: AsyncSession = Depends(get_db)):
+@router.get("/transfer/{material_id}", response_class=HTMLResponse)
+async def get_transfer_form(
+    material_id: int, 
+    request: Request, 
+    db: AsyncSession = Depends(get_db),
+    user: Employee = Depends(role_required(ALLOWED_WAREHOUSE_ROLES))
+):
     repo = MaterialRepository(db)
-    material = await repo.get_by_id(material_id) # Убедись, что get_by_id подгружает stocks
+    material = await repo.get_by_id(material_id)
+    if not material:
+        raise HTTPException(status_code=404, detail="Номенклатура не найдена")
     
-    # Получаем все склады для выбора "Куда переместить"
-    wh_result = await db.execute(select(Warehouse))
+    wh_result = await db.execute(select(Warehouse).order_by(Warehouse.name))
     all_warehouses = wh_result.scalars().all()
     
     return templates.TemplateResponse(
         request=request,
         name="partials/modal_transfer.html",
-        context={"material": material, "all_warehouses": all_warehouses}
+        context={"request": request, "material": material, "all_warehouses": all_warehouses, "user": user}
     )
 
-# 2. Обработать перемещение (POST)
-@router.post("/transfer/{material_id}")
+@router.post("/transfer/{material_id}", response_class=HTMLResponse)
 async def process_transfer(
     request: Request,
     material_id: int, 
@@ -134,92 +141,188 @@ async def process_transfer(
     to_warehouse_id: int = Form(...),
     amount: float = Form(...),
     db: AsyncSession = Depends(get_db),
-    user = Depends(get_current_user) # Защищаем
+    user: Employee = Depends(role_required(ALLOWED_WAREHOUSE_ROLES))
 ):
-    
-    if user.role != UserRole.ADMIN:
-        raise HTTPException(status_code=403, detail="Только кладовщик может удалять")
-    
-    repo = MaterialRepository(db)
-    
-    try:
-        await repo.transfer_stock(material_id, from_warehouse_id, to_warehouse_id, amount)
-    except ValueError as e:
-        # МАГИЯ ТУТ: Мы возвращаем ошибку и меняем цель на лету через заголовок
+    # Межскладские переводы заблокированы для роли WORKER и сторонних служб
+    if user.role not in [UserRole.SUPER_ADMIN, UserRole.WAREHOUSE_KEEPER, UserRole.PRODUCTION_MASTER]:
         return templates.TemplateResponse(
             request=request,
             name="partials/error_message.html",
-            context={"message": str(e)},
-            headers={"HX-Retarget": "#transfer-error"} # Перенаправляем ответ в модалку
+            context={"request": request, "message": "Недостаточно прав для проведения внутренних перемещений."},
+            headers={"HX-Retarget": "#transfer-error"}
+        )
+        
+    if from_warehouse_id == to_warehouse_id:
+        return templates.TemplateResponse(
+            request=request,
+            name="partials/error_message.html",
+            context={"request": request, "message": "Склад списания и склад зачисления не могут совпадать."},
+            headers={"HX-Retarget": "#transfer-error"}
+        )
+    
+    repo = MaterialRepository(db)
+    try:
+        await repo.transfer_stock(material_id, from_warehouse_id, to_warehouse_id, amount)
+    except ValueError as e:
+        return templates.TemplateResponse(
+            request=request,
+            name="partials/error_message.html",
+            context={"request": request, "message": str(e)},
+            headers={"HX-Retarget": "#transfer-error"} 
         )
 
-    # Если всё хорошо, цель останется прежней (#materials-grid)
     materials = await repo.get_all()
     return templates.TemplateResponse(
         request=request,
         name="partials/materials_list.html",
-        context={"materials": materials},
+        context={"request": request, "materials": materials, "user": user},
         headers={"HX-Trigger": "closeModal"}
     )
-    
-    
- # Для большой кнопки (Пополнить / Переместить)   
-@router.get("/add-stock/{material_id}")
-async def get_add_stock_form(material_id: int, request: Request, db: AsyncSession = Depends(get_db)):
+
+@router.get("/add-stock/{material_id}", response_class=HTMLResponse)
+async def get_add_stock_form(
+    material_id: int, 
+    request: Request, 
+    db: AsyncSession = Depends(get_db),
+    user: Employee = Depends(role_required(ALLOWED_WAREHOUSE_ROLES))
+):
     repo = MaterialRepository(db)
     material = await repo.get_by_id(material_id)
+    if not material:
+        raise HTTPException(status_code=404, detail="Номенклатура не найдена")
     
-    # Получаем список складов для выбора
-    wh_result = await db.execute(select(Warehouse))
+    wh_result = await db.execute(select(Warehouse).order_by(Warehouse.name))
     warehouses = wh_result.scalars().all()
     
     return templates.TemplateResponse(
         request=request,
         name="partials/modal_add_stock.html",
-        context={"material": material, "warehouses": warehouses}
+        context={
+            "request": request,
+            "material": material, 
+            "warehouses": warehouses,
+            "user": user
+        }
     )
     
-@router.post("/add-stock/{material_id}")
+@router.post("/add-stock/{material_id}", response_class=HTMLResponse)
 async def process_add_stock(
     request: Request, 
     material_id: int,
     warehouse_id: int = Form(...),
     amount: float = Form(...),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    user: Employee = Depends(role_required(ALLOWED_WAREHOUSE_ROLES))
 ):
+    # Пополнять остатки могут только админы, кладовщики и снабженцы
+    if user.role not in [UserRole.SUPER_ADMIN, UserRole.WAREHOUSE_KEEPER, UserRole.SUPPLY_OFFICER]:
+        return templates.TemplateResponse(
+            request=request,
+            name="partials/error_message.html",
+            context={"request": request, "message": "Недостаточно прав для оприходования ТМЦ."},
+            headers={"HX-Retarget": "#add-stock-error"}
+        )
+
+    if amount <= 0:
+        return templates.TemplateResponse(
+            request=request,
+            name="partials/error_message.html",
+            context={"request": request, "message": "Количество для оприходования должно быть строго больше нуля."},
+            headers={"HX-Retarget": "#add-stock-error"}
+        )
+
     repo = MaterialRepository(db)
-    # Выполняем пополнение
+    # Проводим транзакцию пополнения
     await repo.add_stock(material_id, warehouse_id, amount)
-    # Получаем обновленный список всех материалов
-    materials = await repo.get_all()
     
+    # КРИТИЧЕСКИЙ ФИКС: Передаем user в контекст, чтобы шаблон не упал на проверке прав
+    materials = await repo.get_all()
     return templates.TemplateResponse(
-        request=request,               # Передаем реальный request
+        request=request,               
         name="partials/materials_list.html",
-        context={"materials": materials},
-        headers={"HX-Trigger": "closeModal"} # Чтобы модалка закрылась сама
+        context={"request": request, "materials": materials, "user": user},
+        headers={"HX-Trigger": "closeModal"} 
     )
     
-# 1. Показать форму создания склада в модалке
-@router.get("/warehouses/new")
-async def new_warehouse_form(request: Request):
+@router.get("/warehouses/new", response_class=HTMLResponse)
+async def new_warehouse_form(
+    request: Request,
+    user: Employee = Depends(role_required([UserRole.SUPER_ADMIN, UserRole.WAREHOUSE_KEEPER]))
+):
     return templates.TemplateResponse(
         request=request,
         name="partials/modal_warehouse_add.html",
-        context={}
+        context={"request": request, "user": user}
     )
 
-# 2. Обработать создание склада
 @router.post("/warehouses/add")
 async def add_warehouse(
-    request: Request,
     name: str = Form(...),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    user: Employee = Depends(role_required([UserRole.SUPER_ADMIN, UserRole.WAREHOUSE_KEEPER]))
 ):
     new_wh = Warehouse(name=name)
     db.add(new_wh)
     await db.commit()
     
-    # После добавления склада просто перезагрузим страницу, 
-    # чтобы он появился во всех списках
+    # Полная перезагрузка страницы для обновления списков во всех интерфейсах ТМЦ
     return Response(headers={"HX-Refresh": "true"})
+    
+@router.get("/remove-stock/{material_id}", response_class=HTMLResponse)
+async def get_remove_stock_form(
+    material_id: int, 
+    request: Request, 
+    db: AsyncSession = Depends(get_db),
+    user: Employee = Depends(role_required(ALLOWED_WAREHOUSE_ROLES))
+):
+    repo = MaterialRepository(db)
+    material = await repo.get_by_id(material_id)
+    if not material:
+        raise HTTPException(status_code=404, detail="Номенклатура не найдена")
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/modal_remove_stock.html",
+        context={"request": request, "material": material, "user": user}
+    )
+    
+@router.post("/remove-stock/{material_id}", response_class=HTMLResponse)
+async def process_remove_stock(
+    request: Request, 
+    material_id: int,
+    warehouse_id: int = Form(...),
+    amount: float = Form(...),
+    db: AsyncSession = Depends(get_db),
+    user: Employee = Depends(role_required(ALLOWED_WAREHOUSE_ROLES))
+):
+    if user.role not in [UserRole.SUPER_ADMIN, UserRole.WAREHOUSE_KEEPER]:
+        return templates.TemplateResponse(
+            request=request, name="partials/error_message.html",
+            context={"request": request, "message": "Недостаточно прав для списания ТМЦ."},
+            headers={"HX-Retarget": "#remove-stock-error"}
+        )
+
+    if amount <= 0:
+        return templates.TemplateResponse(
+            request=request, name="partials/error_message.html",
+            context={"request": request, "message": "Количество должно быть больше нуля."},
+            headers={"HX-Retarget": "#remove-stock-error"}
+        )
+
+    repo = MaterialRepository(db)
+    try:
+        await repo.remove_stock(material_id, warehouse_id, amount)
+    except ValueError as e:
+        return templates.TemplateResponse(
+            request=request, name="partials/error_message.html",
+            context={"request": request, "message": str(e)},
+            headers={"HX-Retarget": "#remove-stock-error"}
+        )
+
+    materials = await repo.get_all()
+    return templates.TemplateResponse(
+        request=request,               
+        name="partials/materials_list.html",
+        context={"request": request, "materials": materials, "user": user},
+        headers={"HX-Trigger": "closeModal"} 
+    )

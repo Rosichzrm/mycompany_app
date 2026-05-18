@@ -2,20 +2,20 @@ from sqlalchemy import select, func
 from app.models.company import Employee, UserRole
 from .base import BaseRepository
 
-class UserRepository(BaseRepository):
+class UserRepository(BaseRepository[Employee]):
+    model = Employee  # Фиксируем модель для базового класса
+
     async def get_by_username(self, username: str) -> Employee | None:
-        """Поиск сотрудника по логину для авторизации"""
         result = await self.db.execute(
             select(Employee).where(Employee.username == username)
         )
         return result.scalar_one_or_none()
 
     async def get_by_id(self, user_id: int) -> Employee | None:
-        """Получение данных сотрудника по ID (для проверки токена)"""
+        # Быстрый поиск через Identity Map сессии
         return await self.db.get(Employee, user_id)
 
     async def create_employee(self, data: dict) -> Employee:
-        """Создание нового сотрудника"""
         new_employee = Employee(**data)
         self.db.add(new_employee)
         await self.db.commit()
