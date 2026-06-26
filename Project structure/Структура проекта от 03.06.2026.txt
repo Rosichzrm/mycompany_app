@@ -1,0 +1,79 @@
+Пишу веб программу на python FastAPI, БД PostgreSQL 17,  HTMX, Alembic, Jinja2, pandas, pydantic, pytest
+
+my_app/
+├── .pytest_cache/
+├── __pycache__/
+├── app/
+│   ├── core/
+│   │   ├── database.py     # Подключение к БД (Base, get_db), Асинхронный движок (engine)
+│   │   ├── security.py     # Модуль зависимостей безопасности (Security Dependencies), hash_password, verify_password, create_access_token, _unauthorized, get_current_user, role_required
+│   │   └── templates.py    # Единый объект Jinja2Templates, get_global_branding
+│   ├── models/
+│   │   ├── audit.py        # AuditLog
+│   │   ├── base.py         # TimestampMixin
+│   │   ├── company.py      # UserRole, Department, Employee, DashboardWidget, SystemSetting
+│   │   ├── employee.py     # Employee (Таблица комиссий в которых включен профиль)
+│   │   ├── inventory.py    # inventory_commission, InventorySession, InventoryItem
+│   │   ├── leaveRequest_timeSheet.py      #LeaveRequest,  Timesheet
+│   │   ├── warehouse.py    # Warehouse, Material, Stock, MaterialTransaction, WarehouseDeleteRequest 
+│   │   └── project_tasks.py # TaskStatus, TaskPriority, ProjectType, FileCategory, Project, ProjectFile, Task
+│   ├── repositories/       # Слой работы с данными
+│   │   ├── base.py         # BaseRepository (__init__, get_by_id, get_all, create, delete)
+│   │   ├── material.py     # MaterialRepository (методы get_all, get_by_id, search, add_stock, create_with_stock, transfer_stock, remove_stock, delete)
+│   │   ├── inventory.py    # InventoryRepository (методы get_session_with_lock, get_session_with_relations, get_warehouse_stocks, get_unsigned_commission_members, get_session_items, get_stock_with_lock, add_entry, link_commission_member, update_items_factual_quantity, update_commission_signature) 
+│   │   ├── project.py      # ProjectRepository (методы get_project_board_data, add_project_file, get_file_by_id, delete_project_file, get_all_with_tasks), TaskRepository (методы update_status)
+│   │   ├── warehouse.py    # WarehouseRepository (методы create_delete_request, get_delete_request_by_id, get_all_active_delete_requests)
+│   │   └── user.py         # Поиск по username и ID, UserRepository (метод get_by_username, get_by_id, get_all_employees_with_departments, create_employee, count_super_admins, get_all_departments)
+│   ├── routes/             # Эндпоинты (Контроллеры)
+│   │   ├── auth.py         # /get login(login_page), post login(login)), /post  logout(logout), /get register(register_page), post register(register)
+│   │   ├── admin.py        # get /settings (доступ только для SUPER_ADMIN, панель администратора, settings), post /change_password(change_password), post /save-widget-permissions(save_widget_permissions), post /update-system-config/{config_key}(update_config), get /employees(admin_employees), get /employees/table(get_employees_table), post /employees/toggle-status/{user_id}(toggle_user_status), delete /employees/delete/{user_id}(delete_employee), get /departments(admin_departments), post /departments/create(create_department)
+│   │   ├── dashboard.py    # Главная страница (SUPER_ADMIN, ACCOUNTANT, WAREHOUSE_KEEPER), get ""(get_main_dashboard) 
+│   │   ├── inventory.py    # CreateInventoryRequest, UpdateFactRequest, post "/"(create_inventory_session), patch /{session_id}/fact(fill_inventory_fact),post /{session_id}/sign(sign_inventory_document), post /{session_id}/complete   (complete_and_apply_inventory)
+│   │   ├── materials.py    # ALLOWED_WAREHOUSE_ROLES, Управление материалами (проверка ролей для кнопок), get "/"(list_materials), post /add(add_material), delete /delete/{material_id}(delete_material), get /search(search_materials),   │   │   │                   get /remove-stock/{material_id}(get_remove_stock_form), post /remove-stock/{material_id}(process_remove_stock)
+│   │   ├── projects.py     # ALLOWED_PTO_ROLES, get_kanban_columns_by_type, get /tasks(list_projects_page), post /projects/create(create_project), get /projects/{project_id}/board(get_project_board), post /projects/{project_id}/upload- │   │   │                     file(upload_project_file), delete /projects/files/{file_id}(delete_project_file), post /tasks/{task_id}/move(move_task_status), get /projects/new-modal(get_new_project_modal)
+│   │   ├── reports.py      # get /monthly-stock(export_monthly_report)
+│   │   └── warehouses.py   # ALLOWED_WAREHOUSE_ROLES, get /transfer/{material_id}(get_transfer_form), post /transfer/{material_id}(process_transfer), get /add-stock/{material_id}(get_add_stock_form), post /add-stock/{material_id}(process_add_stock), get /warehouses/new(new_warehouse_form), post /warehouses/add(add_warehouse), get /warehouses/delete-request-modal/{warehouse_id}(get_delete_request_modal), post /warehouses/approve-delete/{request_id}(approve_warehouse_delete)
+│   ├── services/           # Бизнес-логика
+│   │   ├── auth.py         # AuthService, (методы authenticate_user, register_new_employee)
+│   │   ├── file_storage.py # EXTERNAL_UPLOAD_DIR, (методы sanitize_folder_name, sanitize_filename, save_file_to_external_storage, write_file_stream, delete_file_from_storage) 
+│   │   ├── project.py      # ProjectService, (методы upload_project_file, delete_project_file, move_task_status)
+│   │   ├── warehouse.py    # WarehouseService, (методы add_material_stock, create_material_with_initial_stock, transfer_material, remove_material_stock)
+│   │   └── inventory.py    # InventoryService, (методы create_inventory_session, sign_inventory_document, complete_and_apply_inventory) 
+│   ├── schemas/            # Pydantic схемы (DTO)
+│   │   ├── employee.py     # InventorySessionShort, EmployeeProfileResponse
+│   │   ├── inventory.py    # InventoryItemResponse, InventoryCommissionMember, InventorySessionResponse
+│   │   ├── material.py     # MaterialBase, MaterialCreate, MaterialOut
+│   │   └── user.py         # UserCreate схема
+│   └── templates/          # Jinja2 шаблоны
+│       ├── admin/          # Кусочки для HTMX (departments.html, departments_page.html, employees.html, employees_page.html)
+│       ├── dashboard/      # Кусочки для HTMX (accountant_main.html, admin_main.html)
+│       ├── partials/       # Кусочки для HTMX (dept_list.html, employees_table_rows.html, kanban_board.html, materials_list.html, error_message.html, modal_add_stock.html, modal_project_add.html, modal_remove_stock.html,                 │       │                     modal_transfer.html, modal_warehouse_add.html, modal_warehouse_delete_request.html, monthly_report_widget.html, project_files_list.html)
+│       ├── projects/       # Кусочки для HTMX (project_view.html, projects_list.html)
+│       │   └── macros/     # Кусочки для HTMX (tabs.html)     
+│       ├── login.html      # Страница входа 
+│       ├── register.html   # Форма создания сотрудника
+│       ├── admin_settings.html # Панель администратора
+│       ├── base.html       # Sidebar с логикой ролей и кнопкой выхода, Общий скелет сайта
+│       └── materials.html  # Склад с блокировкой кнопок для WORKER
+├── static/             # Статика (CSS, JS, Fonts)
+│   ├── css/
+│   │	├── fonts/
+│   │   │	├── bootstrap-icons.woff
+│   │   │	└── bootstrap-icons.woff2
+│   │	├── svg/
+│   │	├── style.css       # Стили Sidebar (flex-column)
+│   │   ├── bootstrap.min.css
+│   │   ├── bootstrap-icons.css
+│   │   ├── bootstrap-icons.min.css
+│   └── js/
+│       ├── bootstrap.bundle.min.js
+│       ├── htmx.min.js
+│       └── main.js         # Ваша JS-логика для модалок и HTMX
+├── migrations/             # Миграции Alembic
+├── tests/                  # Тесты
+│   ├── conftest.py         # TEST_DATABASE_URL, test_engine, pytest_asyncio_loop_factories, TestingSessionLocal, prepare_database, db_session, client
+│   ├── test_reports.py     # test_export_monthly_report_success, test_export_monthly_report_forbidden_for_worker
+│   └── test_inventory.py   # test_full_inventory_lifecycle (шаг 1: подготовка тестовых данных, шаг 2 авторизация, шаг 3 Инициализация сессии (POST /inventory/), шаг 4 внесение фактических данных, Шаг 5 Попытка проведения без подписей, Шаг 6 Фиксация электронной подписи, Шаг 7 Окончательное проведение, Шаг 8 Верификация в субд (Бизнес-Анализ).
+├── main.py                 # Подключение роутеров и exception_handler(401)
+├── .env                    # SECRET_KEY и DATABASE_URL
+└── requirements.txt

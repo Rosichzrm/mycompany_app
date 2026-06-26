@@ -7,98 +7,101 @@
     <h2 class="m-0 fw-bold text-dark"><i class="bi bi-box-seam text-primary me-2"></i>Складской учет материалов</h2>
 </div>
 
-<!-- БЛОК: Поиск материалов в базе -->
 <div class="mb-4 position-relative">
-    <input type="text" name="search" 
-           class="form-control glass-card border p-3 ps-4 shadow-sm" 
-           placeholder="Начните вводить название номенклатуры или артикул..."
-           hx-get="/materials/search" 
-           hx-trigger="keyup changed delay:500ms" 
+    <input type="text" name="search"
+           class="form-control glass-card border p-3 ps-4 shadow-sm"
+           placeholder="Начните вводить название номенклатуры..."
+           hx-get="/materials/search"
+           hx-trigger="keyup changed delay:500ms"
            hx-target="#materials-grid"
            hx-indicator="#search-spinner">
-    
     <div id="search-spinner" class="htmx-indicator position-absolute end-0 top-50 translate-middle-y me-3">
         <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
     </div>
 </div>
 
-<!-- БЛОК: Форма добавления новой номенклатуры (Блокируется для WORKER / Снабженцев без прав) -->
-{% set is_worker = user.role.name == 'WORKER' %}
-<div class="card glass-card mb-4 p-4 border-0 shadow-sm {% if is_worker %}opacity-75 bg-light{% endif %}">
-    
-    <!-- Выделенный контейнер для вывода ошибок валидации и прав доступа с бэкенда -->
+<div class="card glass-card mb-4 p-4 border-0 shadow-sm {% if not can_create_material %}opacity-75 bg-light{% endif %}">
     <div id="warehouse-error-container" class="mb-2"></div>
-    
-    <form hx-post="/materials/add" 
-          hx-target="#materials-grid" 
-          hx-swap="innerHTML" 
+	<!-- Блок управления складами -->
+	{% if can_manage_warehouses %}
+	<div class="card glass-card mb-3 p-3 border-0 shadow-sm">
+		<div class="d-flex align-items-center gap-2">
+			<span class="text-muted small fw-semibold me-2"><i class="bi bi-gear-fill text-secondary"></i> Склады:</span>
+			
+			<!-- КНОПКА ДОБАВЛЕНИЯ (Теперь работает стабильно) -->
+			<button class="btn btn-xs btn-outline-secondary d-inline-flex align-items-center" 
+					type="button"
+					data-bs-toggle="modal"
+					data-bs-target="#modals-here"
+					hx-get="/warehouses/new" 
+					hx-target="#modal-content"
+					hx-swap="innerHTML">
+				<i class="bi bi-plus-lg me-1"></i> Добавить склад
+			</button>
+			
+			<!-- НОВАЯ КНОПКА АРХИВА: Открывает окно со списком удаленных складов для их восстановления -->
+			<button class="btn btn-xs btn-outline-warning d-inline-flex align-items-center" 
+					type="button"
+					data-bs-toggle="modal"
+					data-bs-target="#modals-here"
+					hx-get="/warehouses/archive-list-modal" 
+					hx-target="#modal-content"
+					hx-swap="innerHTML">
+				<i class="bi bi-archive me-1"></i> Архив складов
+			</button>
+
+			<!-- КНОПКА ЛИКВИДАЦИИ -->
+			<button class="btn btn-xs btn-outline-danger d-inline-flex align-items-center" 
+					type="button"
+					id="btn-request-delete" 
+					data-bs-toggle="modal"
+					data-bs-target="#modals-here"
+					hx-get="/warehouses/delete-request-modal/{% if warehouses %}{{ warehouses[0].id }}{% endif %}" 
+					hx-target="#modal-content"
+					hx-swap="innerHTML">
+				<i class="bi bi-file-earmark-lock me-1"></i> Ликвидировать
+			</button>
+		</div>
+	</div>
+	{% endif %}
+    <form hx-post="/materials/add"
+          hx-target="#materials-grid"
+          hx-swap="innerHTML"
           hx-on::after-request="if(event.detail.successful) this.reset()"
-          {% if is_worker %} style="pointer-events: none;" {% endif %}
+          {% if not can_create_material %}style="pointer-events: none;"{% endif %}
           class="row g-3 align-items-end">
-          
-        <div class="col-md-3">
+		  
+        <div class="col-md-3">   
             <label class="form-label small fw-semibold text-secondary">Склад оприходования:</label>
-            <div class="input-group">
-                <select name="warehouse_id" class="form-select border-secondary-subtle" {% if is_worker %} disabled {% endif %} required>
-                    {% for wh in warehouses %}
-                    <option value="{{ wh.id }}" {% if wh.name == 'Главный склад' %}selected{% endif %}>
-                        {{ wh.name }}
-                    </option>
-                    {% endfor %}
-                </select>
-                
-                {# Кнопка добавления нового склада (hx-target изменен на #modal-content) #}
-                <button class="btn btn-outline-secondary" type="button" 
-                        hx-get="/materials/warehouses/new" 
-                        hx-target="#modal-content"
-                        data-bs-toggle="modal"
-                        data-bs-target="#modals-here"
-                        {% if is_worker %} disabled {% endif %}>
-                    <i class="bi bi-plus-lg"></i>
-                </button>
-            </div>
+            <select name="warehouse_id" id="warehouse-select" class="form-select border-secondary-subtle" {% if not can_create_material %}disabled{% endif %} required>
+                {% for wh in warehouses %}
+                <option value="{{ wh.id }}">{{ wh.name }}</option>
+                {% endfor %}
+            </select>
         </div>
-        
-        <div class="col-md-3">
+        <div class="col-md-4">
             <label class="form-label small fw-semibold text-secondary">Наименование ТМЦ:</label>
-            <input type="text" name="name" class="form-control border-secondary-subtle" placeholder="Провод СИП, Цемент М500" 
-                {% if is_worker %} disabled {% endif %} required>
+            <input type="text" name="name" class="form-control border-secondary-subtle" required {% if not can_create_material %}disabled{% endif %}>
         </div>
-        
         <div class="col-md-2">
             <label class="form-label small fw-semibold text-secondary">Ед. изм.:</label>
-            <input type="text" name="unit" class="form-control border-secondary-subtle" placeholder="шт, кг, м" 
-                {% if is_worker %} disabled {% endif %} required>
+            <input type="text" name="unit" class="form-control border-secondary-subtle" required {% if not can_create_material %}disabled{% endif %}>
         </div>
-        
-        <div class="col-md-2">
+        <div class="col-md-3">
             <label class="form-label small fw-semibold text-secondary">Количество:</label>
-            <input type="number" step="0.01" min="0" name="quantity" class="form-control border-secondary-subtle font-monospace" placeholder="0.00" 
-                {% if is_worker %} disabled {% endif %} required>
+            <input type="number" step="0.01" min="0" name="quantity" class="form-control border-secondary-subtle font-monospace" required {% if not can_create_material %}disabled{% endif %}>
         </div>
-        
-        <div class="col-md-2">
-            <label class="form-label small fw-semibold text-secondary">Мин. остаток:</label>
-            <input type="number" step="0.01" min="0" name="min_stock" class="form-control border-secondary-subtle font-monospace" placeholder="0.00" 
-                {% if is_worker %} disabled {% endif %} required>
-        </div>
-        
+        <!-- В ФОРМЕ БОЛЬШЕ НЕТ ПОЛЯ MIN_STOCK -->
         <div class="col-12 mt-3 text-end">
-            {% if not is_worker %}
-                <button type="submit" class="btn btn-primary px-4 fw-semibold">
-                    <span class="htmx-indicator spinner-border spinner-border-sm me-2" role="status"></span>
-                    <i class="bi bi-check-circle me-1"></i> Сохранить номенклатуру
-                </button>
+            {% if can_create_material %}
+            <button type="submit" class="btn btn-primary px-4 fw-semibold">Сохранить номенклатуру</button>
             {% else %}
-                <button type="button" class="btn btn-secondary px-4 text-white" disabled title="Ваш уровень прав: Только чтение">
-                    <i class="bi bi-lock-fill me-1"></i> Режим просмотра
-                </button>
+            <button type="button" class="btn btn-secondary px-4" disabled>Режим просмотра</button>
             {% endif %}
         </div>
     </form>
 </div>
 
-<!-- Обертка для динамического обновления списка ТМЦ -->
 <div class="row g-4" id="materials-grid">
     {% include "partials/materials_list.html" %}
 </div>

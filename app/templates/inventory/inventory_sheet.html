@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Инвентаризационный бланк №{{ session.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="m-0 fw-bold text-dark">
+            <i class="bi bi-calculator-fill text-primary me-2"></i>Инвентаризационный бланк №{{ session.id }}
+        </h2>
+        <span class="text-secondary small">Локация: <strong>«{{ session.warehouse.name }}»</strong> | Запущено: {{ session.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+    </div>
+    <a href="/inventory" class="btn btn-outline-secondary d-inline-flex align-items-center fw-semibold shadow-sm">
+        <i class="bi bi-arrow-left me-2"></i> Назад в реестр
+    </a>
+</div>
+
+<!-- ИНТЕРАКТИВНЫЙ БЛАНК ПЕРЕСЧЕТА -->
+<div class="card glass-card border-0 shadow-sm p-4 mb-4">
+    <div class="alert alert-info small mb-4 d-flex align-items-center">
+        <i class="bi bi-info-circle-fill fs-5 me-2"></i>
+        <span>Вносите фактическое количество ТМЦ в правую колонку. Данные сохраняются автоматически в PostgreSQL 17 при переходе к следующему полю.</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light text-secondary small uppercase-tracking">
+                <tr>
+                    <th style="width: 10%">Код ТМЦ</th>
+                    <th style="width: 40%">Наименование номенклатуры позиций</th>
+                    <th style="width: 15%">Ед. изм.</th>
+                    <th style="width: 15%" class="text-end">Учет ("Книга")</th>
+                    <th style="width: 20%" class="text-end">Факт (Пересчет)</th>
+                </tr>
+            </thead>
+            <tbody class="font-monospace text-dark fs-6">
+                <!-- Цикл обходит зафиксированные строки InventoryItem -->
+                {% for item in session.items %}
+                <tr>
+                    <td class="text-secondary">#{{ item.material_id }}</td>
+                    <td class="fw-bold text-dark text-wrap">{{ item.material.name }}</td>
+                    <td><span class="badge bg-light text-dark border px-2 py-1">{{ item.material.unit }}</span></td>
+                    <td class="text-end fw-bold text-secondary">
+						{% if item.book_quantity is defined and item.book_quantity is not none %}
+							{{ "{:,.2f}".format(item.book_quantity) }}
+						{% elif item.book_amount is defined and item.book_amount is not none %}
+							{{ "{:,.2f}".format(item.book_amount) }}
+						{% elif item.quantity is defined and item.quantity is not none %}
+							{{ "{:,.2f}".format(item.quantity) }}
+						{% else %}
+							0.00
+						{% endif %}
+					</td>
+                    <td class="text-end">
+                        <!-- Инпут отправляет PATCH-запрос на сохранение строки ТМЦ при расфокусировке (blur) -->
+                        <div class="position-relative d-inline-block w-100" id="input-container-{{ item.material_id }}">
+                            <input type="number" step="0.01" min="0" 
+							   name="items_fact[{{ item.material_id }}]" 
+							   value="{% if item.factual_quantity is not none and item.factual_quantity is defined %}{{ item.factual_quantity }}{% else %}{% endif %}"
+							   placeholder="0.00"
+							   class="form-control form-control-sm text-end fw-bold font-monospace text-success border-success-subtle p-2 pe-3 shadow-inner"
+							   hx-patch="/inventory/{{ session.id }}/fact"
+							   hx-trigger="blur, change delay:1s"
+							   {% if session.status != 'active' %}disabled{% endif %}>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ФУТЕР БЛАНКА: КНОПКИ ФИКСАЦИИ И ПОДПИСЕЙ -->
+    <div class="border-top border-light mt-4 pt-4 d-flex justify-content-between align-items-center">
+        <div>
+            <span class="text-secondary small">Статус ведомости:</span>
+            {% if session.status == 'active' %}
+                <span class="badge bg-warning text-dark border border-warning-subtle rounded-pill px-3 py-1 animate-pulse small ms-1">Ведется подсчет</span>
+            {% else %}
+                <span class="badge bg-success text-white border border-success-subtle rounded-pill px-3 py-1 small ms-1">Проведена в СУБД</span>
+            {% endif %}
+        </div>
+        
+        <div class="d-flex gap-2">
+            {% if session.status == 'active' %}
+                <!-- Фиксация электронной подписи (Шаг 6) -->
+                <button class="btn btn-outline-primary fw-semibold d-inline-flex align-items-center"
+                        hx-post="/inventory/{{ session.id }}/sign"
+                        hx-target="this"
+                        hx-swap="outerHTML">
+                    <i class="bi bi-pen-fill me-2"></i> Подписать ведомость (ЭЦП)
+                </button>
+                
+                <!-- Конечная проводка ведомости (Шаг 7) -->
+                <button class="btn btn-success fw-bold px-4 shadow-sm"
+                        hx-post="/inventory/{{ session.id }}/complete"
+                        hx-confirm="Вы уверены, что хотите окончательно провести инвентаризацию? Излишки и недостачи будут списаны со склада!">
+                    <i class="bi bi-check-all fs-5 me-1"></i> Провести инвентаризацию
+                </button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

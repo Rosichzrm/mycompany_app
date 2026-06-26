@@ -10,7 +10,7 @@
     <!-- Контейнер для вывода ошибок валидации (цель для бэкенд заголовка HX-Retarget) -->
     <div id="transfer-error" class="px-3 pt-2"></div>
     
-    <form hx-post="/materials/transfer/{{ material.id }}" 
+    <form hx-post="/warehouses/transfer/{{ material.id }}" 
           hx-target="#materials-grid" 
           hx-swap="innerHTML"
           onsubmit="if(this.from_warehouse_id.value === this.to_warehouse_id.value){ alert('Склад отправления и склад назначения не могут совпадать!'); return false; }">

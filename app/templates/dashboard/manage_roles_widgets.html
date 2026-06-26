@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Матрица прав и зон виджетов{% endblock %}
+
+{% block content %}
+<style>
+    .widget-block { background: #fafafa; border: 1px solid #eef0f2; border-radius: 8px; padding: 20px; margin-bottom: 20px; transition: all 0.2s ease; }
+    .widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px dashed #ddd; padding-bottom: 8px; }
+    .widget-title { font-size: 1.1rem; font-weight: bold; color: #007bff; margin: 0; }
+    .widget-key { font-family: monospace; background: #e9ecef; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; color: #555; }
+    
+    /* Компактный контейнер для вкладок в одну строку */
+    .tabs-scroll-container { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; gap: 6px; }
+    .tabs-scroll-container::-webkit-scrollbar { height: 4px; }
+    .tabs-scroll-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+    /* Компактные и мелкие верхние кнопки-вкладки */
+    .role-tabs-top .nav-link { white-space: nowrap; flex: 0 0 auto; border-radius: 6px; padding: 5px 12px; font-size: 0.85rem; font-weight: 600; color: #495057; border: 1px solid #e0e0e0; transition: all 0.15s ease-in-out; }
+    .role-tabs-top .nav-link:hover { background-color: #f8f9fa; border-color: #ccc; }
+    .role-tabs-top .nav-link.active { background-color: #007bff; border-color: #007bff; color: #fff; box-shadow: 0 2px 6px rgba(0,123,255,0.15); }
+    
+    /* Бейдж успешного сохранения с анимацией */
+    .save-badge { font-size: 0.8rem; color: #28a745; background: #d4edda; border: 1px solid #c3e6cb; padding: 3px 10px; border-radius: 4px; font-weight: bold; animation: fadeIn 0.3s ease forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-light">
+    <div>
+        <h2 class="m-0 fw-bold text-dark">
+            <i class="bi bi-shield-lock-fill text-primary me-2"></i>Матрица прав и экранных зон
+        </h2>
+        <p class="text-muted small m-0">Настройка видимости и жесткой привязки виджетов к координатным блокам дашборда для системных ролей.</p>
+    </div>
+    <a href="/admin/employees" class="btn btn-sm btn-outline-secondary fw-semibold">
+        ← К списку сотрудников
+    </a>
+</div>
+
+<!-- ВЕРХНЯЯ ПАНЕЛЬ: Компактный переключатель ролей в одну строку -->
+<div class="card border-0 shadow-sm p-3 bg-white rounded-3 mb-4">
+    <div class="text-muted small fw-bold text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">Выберите системную роль:</div>
+    <div class="nav nav-pills role-tabs-top tabs-scroll-container" id="top-tab" role="tablist">
+        {% for role in all_roles %}
+        <button class="nav-link {% if loop.first %}active{% endif %}" 
+                id="tab-role-{{ role }}" 
+                data-bs-toggle="pill" 
+                data-bs-target="#content-role-{{ role }}" 
+                type="button" 
+                role="tab" 
+                aria-controls="content-role-{{ role }}" 
+                aria-selected="{% if loop.first %}true{% endif %}">
+            👤 {{ role | upper }}
+        </button>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ПАНЕЛЬ ФИЛЬТРАЦИИ И ПОИСКА -->
+<div class="card border-0 shadow-sm p-3 bg-white rounded-3 mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-md-7">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                <!-- Заменил класс form-select на form-control, чтобы убрать стрелку вниз -->
+                <input type="text" 
+                       id="widgetSearchInput" 
+                       class="form-control border-start-0 ps-0" 
+                       placeholder="Быстрый поиск виджета по названию или ключу..."
+                       onkeyup="filterWidgets()">
+            </div>
+        </div>
+        <div class="col-md-5 text-md-end">
+            <span class="text-muted small">Всего доступно системных виджетов: <strong class="text-dark">{{ widgets|length }}</strong></span>
+        </div>
+    </div>
+</div>
+
+<!-- КОНТЕНТ: Списки виджетов -->
+<div class="tab-content" id="top-tabContent">
+    
+    {% for role in all_roles %}
+    <div class="tab-pane fade {% if loop.first %}show active{% endif %}" 
+         id="content-role-{{ role }}" 
+         role="tabpanel" 
+         aria-labelledby="tab-role-{{ role }}">
+        
+        <div class="card border-0 shadow-sm p-4 bg-white rounded-3">
+            <h4 class="fw-bold mb-4 pb-2 border-bottom text-secondary" style="font-size: 1.25rem;">
+                Настройка виджетов для роли: <span class="text-primary">{{ role }}</span>
+            </h4>
+            
+            <!-- Заглушка отсутствия результатов -->
+            <div class="no-results-msg d-none text-center py-5 text-muted">
+                <i class="bi bi-patch-question fs-2"></i>
+                <p class="mt-2 mb-0">Совпадений не найдено. Попробуйте изменить запрос.</p>
+            </div>
+
+            {% for widget in widgets %}
+            <div class="widget-block" 
+                 id="block-{{ role }}-{{ widget.widget_key }}"
+                 data-search="{{ widget.title|lower }} {{ widget.widget_key|lower }}">
+                
+                <div class="widget-header">
+                    <span class="widget-title">🧩 {{ widget.title }}</span>
+                    <div id="status-{{ role }}-{{ widget.widget_key }}"></div>
+                    <span class="widget-key">{{ widget.widget_key }}</span>
+                    <input type="hidden" name="widget_key" value="{{ widget.widget_key }}">
+                </div>
+                
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">Настройка экранной зоны:</label>
+                        <select name="placement_{{ role }}" 
+                                class="form-select form-select-sm font-monospace fw-semibold"
+                                hx-post="/dashboard/save-widget-permissions"
+                                hx-include="#block-{{ role }}-{{ widget.widget_key }} input, #block-{{ role }}-{{ widget.widget_key }} select"
+                                hx-target="#status-{{ role }}-{{ widget.widget_key }}">
+                            <option value="none" {% if role not in widget.placement %}selected{% endif %}>🚫 Скрыть блок на экране</option>
+                            <option value="zone-analytics" {% if widget.placement.get(role) == 'zone-analytics' %}selected{% endif %}>📊 Зона А: Аналитика</option>
+                            <option value="zone-operations" {% if widget.placement.get(role) == 'zone-operations' %}selected{% endif %}>⚙️ Зона Б: Операции</option>
+                            <option value="zone-forms" {% if widget.placement.get(role) == 'zone-forms' %}selected{% endif %}>📝 Зона В: Формы / Приказы</option>
+                            <option value="zone-sidebar" {% if widget.placement.get(role) == 'zone-sidebar' %}selected{% endif %}>📋 Зона Г: Сайдбар</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 text-end text-muted small font-monospace pt-3 pt-md-0">
+                        Текущий статус: {% if widget.placement.get(role) %}<span class="text-success fw-bold">Активен</span>{% else %}<span class="text-danger">Скрыт</span>{% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+        </div>
+    </div>
+    {% endfor %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/widgets.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,34 @@
+<div id="toast-notification" 
+     class="position-fixed top-0 end-0 m-3 p-3 rounded-3 shadow-lg border-start border-4 text-dark bg-white transition-all" 
+     style="z-index: 9999; width: 350px; border-left-color: #ffc107 !important; transform: translateX(120%);"
+     hx-open="this.style.transform='translateX(0)'">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-exclamation-triangle-fill text-warning fs-5"></i>
+            <div>
+                <strong class="d-block text-dark small">Номенклатура уже на складе</strong>
+                <span class="text-muted" style="font-size: 0.8rem;">{{ message|default("Данный материал уже зарегистрирован в остатках.") }}</span>
+            </div>
+        </div>
+        <button type="button" class="btn-close small" onclick="closeToast()"></button>
+    </div>
+</div>
+
+<script>
+    // Плавное появление
+    setTimeout(() => {
+        const toast = document.getElementById('toast-notification');
+        if (toast) toast.style.transform = 'translateX(0)';
+    }, 50);
+
+    // Автоматическое плавное скрытие через 4 секунды
+    setTimeout(() => { closeToast(); }, 4000);
+
+    function closeToast() {
+        const toast = document.getElementById('toast-notification');
+        if (toast) {
+            toast.style.transform = 'translateX(120%)';
+            setTimeout(() => { toast.remove(); }, 300);
+        }
+    }
+</script>

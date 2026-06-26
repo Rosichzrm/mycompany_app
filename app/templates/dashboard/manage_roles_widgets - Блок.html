@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Матрица прав и зон виджетов{% endblock %}
+
+{% block content %}
+<style>
+    .widget-block { background: #fafafa; border: 1px solid #eef0f2; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+    .widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px dashed #ddd; padding-bottom: 8px; }
+    .widget-title { font-size: 1.1rem; font-weight: bold; color: #007bff; margin: 0; }
+    .widget-key { font-family: monospace; background: #e9ecef; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; color: #555; }
+    .roles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; margin-top: 10px; }
+    .role-card { background: #fff; border: 1px solid #ced4da; padding: 12px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+    
+    /* Бейдж успешного сохранения с анимацией */
+    .save-badge { font-size: 0.8rem; color: #28a745; background: #d4edda; border: 1px solid #c3e6cb; padding: 3px 10px; border-radius: 4px; font-weight: bold; animation: fadeIn 0.3s ease forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-light">
+    <div>
+        <h2 class="m-0 fw-bold text-dark">
+            <i class="bi bi-shield-lock-fill text-primary me-2"></i>Матрица прав и экранных зон
+        </h2>
+        <p class="text-muted small m-0">Настройка видимости и жесткой привязки виджетов к координатным блокам дашборда для системных ролей.</p>
+    </div>
+    <a href="/dashboard/manage" class="btn btn-sm btn-outline-secondary fw-semibold">
+        ← К списку сотрудников
+    </a>
+</div>
+
+<!-- МАТРИЦА НАСТРОЕК ВИДЖЕТОВ -->
+<div class="card border-0 shadow-sm p-4 bg-white rounded-3">
+    
+    {% for widget in widgets %}
+    <!-- Каждая карточка системного виджета изолирована по своему ID -->
+    <div class="widget-block" id="block-{{ widget.widget_key }}">
+        <div class="widget-header">
+            <span class="widget-title">🧩 {{ widget.title }}</span>
+            
+            <!-- ЛОКАЛЬНЫЙ КОНТЕЙНЕР СТАТУСА: Анимация сохранения сработает строго здесь -->
+            <div id="status-{{ widget.widget_key }}"></div>
+            
+            <span class="widget-key">{{ widget.widget_key }}</span>
+            
+            <!-- Скрытое поле, чтобы бэкенд вытащил нужную запись из PostgreSQL 17 -->
+            <input type="hidden" name="widget_key" value="{{ widget.widget_key }}">
+        </div>
+        
+        <div class="roles-grid">
+            {% for role in all_roles %}
+            <div class="role-card d-flex flex-column gap-2">
+                <span class="fw-bold small text-secondary font-monospace text-uppercase">{{ role }}</span>
+                
+                <!-- При изменении значения селектора HTMX отправляет POST-запрос на бэкенд -->
+                <select name="placement_{{ role }}" 
+                        class="form-select form-select-sm font-monospace fw-semibold"
+                        hx-post="/dashboard/save-widget-permissions"
+                        hx-include="#block-{{ widget.widget_key }} input, #block-{{ widget.widget_key }} select"
+                        hx-target="#status-{{ widget.widget_key }}">
+                    <!-- Проверяем текущую привязку к зоне из JSON-поля placement -->
+                    <option value="none" {% if role not in widget.placement %}selected{% endif %}>🚫 Скрыть блок на экране</option>
+                    <option value="zone-analytics" {% if widget.placement.get(role) == 'zone-analytics' %}selected{% endif %}>📊 Зона А: Аналитика</option>
+                    <option value="zone-operations" {% if widget.placement.get(role) == 'zone-operations' %}selected{% endif %}>⚙️ Зона Б: Операции</option>
+                    <option value="zone-forms" {% if widget.placement.get(role) == 'zone-forms' %}selected{% endif %}>📝 Зона В: Формы / Приказы</option>
+                    <option value="zone-sidebar" {% if widget.placement.get(role) == 'zone-sidebar' %}selected{% endif %}>📋 Зона Г: Сайдбар</option>
+                </select>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+
+</div>
+{% endblock %}

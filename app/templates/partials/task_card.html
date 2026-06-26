@@ -1,0 +1,25 @@
+<!-- ЕДИНЫЙ КАРКАС ДЛЯ ВСЕХ ТИПОВ СИСТЕМНЫХ ЗАДАЧ -->
+<div class="card shadow-sm border-light mb-3 rounded-3 overflow-hidden">
+    
+    {% if task.__class__.__name__ == 'WarehouseDeleteRequest' %}
+        <!-- Удаление / Восстановление склада -->
+        {% include "partials/task_warehouse_delete.html" %} 
+        
+    {% elif task.__class__.__name__ == 'InventorySession' %}
+        <!-- Инвентаризация -->
+        {% include "partials/task_inventory.html" %}
+        
+    {% elif task.__class__.__name__ == 'InventoryOrder' %}
+        <!-- Блок приказа на комиссию по инвентаризации -->
+        {% include "partials/task_inventory_comission.html" %}
+        
+    {% else %}
+        <!-- Резервный вариант на случай простых системных уведомлений -->
+        <div class="card-body p-4 bg-white">
+            <div class="alert alert-secondary small shadow-sm mb-0">
+                <i class="bi bi-info-circle me-2"></i> Неизвестный тип системной задачи (ID: {{ task.id }})
+            </div>
+        </div>
+    {% endif %}
+
+</div>

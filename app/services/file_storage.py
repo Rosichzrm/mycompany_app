@@ -56,7 +56,6 @@ async def save_file_to_external_storage(
     target_file_path = target_directory / safe_filename
     
     # ЛОГИКА ИСКЛЮЧЕНИЯ ДУБЛИКАТОВ:
-    # Если файл существует, добавляем временной суффикс (например, 'dogovor_164500.pdf')
     if target_file_path.exists():
         path = Path(safe_filename)
         suffix = datetime.now(timezone.utc).strftime("%H%M%S")
@@ -73,7 +72,17 @@ async def save_file_to_external_storage(
 
 def write_file_stream(upload_file: UploadFile, destination: Path):
     """Синхронная обертка над shutil для безопасного выполнения внутри пула anyio."""
-    # Перемещаем указатель файла в начало на случай, если он уже читался
     upload_file.file.seek(0)
     with open(destination, "wb") as buffer:
         shutil.copyfileobj(upload_file.file, buffer)
+
+async def delete_file_from_storage(file_path: str | Path) -> bool:
+    """
+    Неблокирующее безопасное удаление физического файла с диска.
+    Предотвращает зависание потоков при медленной работе дисковой подсистемы.
+    """
+    path = Path(file_path)
+    if path.exists() and path.is_file():
+        await anyio.to_thread.run_sync(os.remove, path)
+        return True
+    return False

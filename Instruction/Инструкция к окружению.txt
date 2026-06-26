@@ -1,9 +1,10 @@
-Активация окружения
-venv\Scripts\activate
-
 Принудительная активация
 .\venv\Scripts\activate
 
 Запуск сервера uvicorn main:app --reload
 
-или python -m uvicorn main:app --reload
+Alembic
+
+alembic revision --autogenerate
+
+alembic upgrade head

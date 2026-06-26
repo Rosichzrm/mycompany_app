@@ -10,12 +10,12 @@
     <!-- Контейнер для вывода ошибок валидации и прав доступа с бэкенда (цель для HX-Retarget) -->
     <div id="add-stock-error" class="px-3 pt-2"></div>
     
-    <form hx-post="/materials/add-stock/{{ material.id }}" 
+    <form hx-post="/warehouses/add-stock/{{ material.id }}" 
           hx-target="#materials-grid"
           hx-swap="innerHTML">
         <div class="modal-body p-4">
             <!-- Справочная информация о материале -->
-            <div class="mb-3 p-2 bg-dark bg-opacity-5 rounded small text-secondary">
+            <div class="mb-3 p-2 bg-light bg-opacity-5 rounded small text-secondary border border-secondary-subtle">
                 <strong>Номенклатура:</strong> {{ material.name }}<br>
                 <strong>Базовая единица:</strong> {{ material.unit }}
             </div>
@@ -48,3 +48,4 @@
         </div>
     </form>
 </div>
+

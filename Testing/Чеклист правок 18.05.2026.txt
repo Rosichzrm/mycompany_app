@@ -1,0 +1,89 @@
+Чеклист правок ERP (по приоритету)
+Собрано по всем файлам, которые вы показывали. Пока ничего не меняем — это план на этап исправлений.
+________________________________________
+Критично (ломает работу или безопасность)
+Авторизация и маршруты
+1.	Редирект после логина — в auth.py не-админ уходит на /tasks, реальный список: /pto/tasks → 404.
+2.	admin_settings.html — ссылка «Управлять» ведёт на /employees/, нужно /admin/employees.
+3.	admin.py — в toggle_user_status и delete_employee используется Response без импорта → 500 при клике.
+4.	main.py — @app.exception_handler(401) скорее не ловит HTTPException(401); проверить и перейти на обработчик HTTPException.
+5.	.env — нет SECRET_KEY → в проде дефолт super-secret-key-123. Пароль БД светился в чате — не коммитить .env, при необходимости сменить пароль PostgreSQL.
+Роли и UI
+6.	Роль WORKER — в enum нет, в materials.html / materials_list есть → блокировки не работают.
+7.	Матрица прав склада — в шаблонах одни правила, в materials.py другие (например, CHIEF_ENGINEER видит форму, POST отклоняет). Выравнять один список (лучше флаги из роута).
+8.	is_worker в materials_list.html — после HTMX переменная не передаётся → кнопка «Списать» может стать доступной всем.
+Модели и данные
+9.	Material.transactions — в модели нет relationship, в materials_list.html есть material.transactions → риск ошибки в шаблоне.
+10.	Дубли id — TimestampMixin уже даёт id; убрать повтор в warehouse, project_tasks, leaveRequest_timeSheet.
+11.	transfer_stock — на складе-получателе пишется arrival, а не transfer_in → неверный журнал.
+12.	Stock: нет unique (material_id, warehouse_id) → возможны дубли остатков.
+13.	models/__init__.py — импортированы не все таблицы (Warehouse, Stock, ProjectFile, …) → риск неполных миграций Alembic.
+Async / админка
+14.	GET /admin/employees — без selectinload(Employee.department), в partial есть emp.department → риск MissingGreenlet на первой загрузке (через 10 с /table «лечит»).
+ПТО / задачи
+15.	project_view.html — только файлы, канбана нет, хотя в роуте есть kanban_columns и кнопка «Открыть задачи» на списке проектов.
+16.	/pto/files/download/{id} — в макросе есть ссылка, роута не видели → 404 при скачивании.
+Модалки (Bootstrap + HTMX)
+17.	base.html — id="modal-content" на modal-dialog, partials ждут внутренний div.modal-content → вложенные dialog (modal_warehouse_add), сбои после закрытия (main.js чистит innerHTML).
+________________________________________
+Важно (функциональность, целостность, UX)
+Склад
+18.	Обработка IntegrityError при создании материала/склада (уникальное имя) → сейчас возможен 500.
+19.	amount > 0 на transfer/create material — в роуте transfer нет проверки.
+20.	DELETE /materials/delete — пустой ответ; для HTMX лучше hx-swap="delete" или вернуть обновлённый список.
+21.	create_with_stock: pop("quantity") мутирует dict; стартовый остаток не в журнале MaterialTransaction.
+22.	В MaterialTransaction добавить склады (и при желании employee_id) для отчётов.
+23.	Журнал списания: учитывать transfer_out, не только departure, в блоке «последнее списание».
+Безопасность и сессии
+24.	Кука JWT: Secure, SameSite (на HTTPS).
+25.	get_current_user: commit на каждый запрос ради last_seen — throttling (раз в N минут) или отдельный лёгкий UPDATE.
+26.	Роль в JWT не используется при проверке прав — либо убрать из payload, либо не полагаться на неё.
+Админка
+27.	Удаление сотрудника: проверка count_super_admins, FK на задачи (creator_id / assignee_id).
+28.	toggle_status: заголовок таблицы 6 колонок, в строке 7 (удаление).
+29.	admin_settings: роут грузит departments, шаблон не использует — карточка «Отделы» или include dept_list.
+30.	roles в формах — [r.value] vs UserRole[role]; при русских value сломается → r.name в value, label отдельно.
+ПТО и файлы
+31.	Модалка «Новый объект» — нет project_type (всегда CONSTRUCTION).
+32.	В tabs.html — подписи вкладок overview, contract (value), не по ТЗ; нет кнопки удаления файла (роут DELETE есть).
+33.	FileCategory / папки — везде использовать имя enum (OVERVIEW), не value.
+34.	Sidebar: PRODUCTION_MASTER без пункта ПТО; CHIEF_ENGINEER без склада — сверить с ALLOWED_* в роутах.
+Единообразие кода
+35.	Один стиль моделей: Mapped vs Column + один способ времени (naive UTC vs DateTime(timezone=True)).
+36.	Правило commit: репозиторий = юзкейс или сервис оркестрирует, репозиторий без скрытых commit.
+37.	Подключить schemas или убрать дубли с Form.
+38.	Pydantic MaterialOut.quantity — не поле БД; отдельные схемы под операции (create + warehouse_id, transfer, add stock).
+Кадры (черновик)
+39.	leaveRequest_timeSheet: enum, relationship к Employee, unique (employee_id, date) для табеля, валидация дат отпуска.
+40.	Роут /hr/documents в меню — пока нет реализации.
+________________________________________
+Позже (косметика, техдолг, удобство)
+41.	Подключить шрифт Inter или убрать из style.css.
+42.	Ширина sidebar 260px в CSS vs 280px inline в base.html.
+43.	.nav-link в style.css глобально — возможный конфликт с вкладками проекта → .sidebar .nav-link.
+44.	Заменить datetime.utcnow() в JWT на aware UTC.
+45.	Убрать неиспользуемые импорты (os, anyio, get_current_user в роутах).
+46.	echo=True у engine — только dev.
+47.	Мягкое удаление материалов (is_deleted) вместо hard delete + стирание транзакций.
+48.	Numeric вместо Float для денег и критичных количеств.
+49.	Опрос сотрудников каждые 10 с — реже или обновлять только колонку «В сети».
+50.	alert() в modal_transfer → ошибка в #transfer-error.
+51.	Выбранный склад «Главный склад» по имени — хрупко; default из настроек.
+52.	Файлы: .env.example, README с EXTERNAL_UPLOAD_DIR и правами на папку.
+53.	Переименовать leaveRequest_timeSheet.py, разнести модели по файлам.
+54.	Задачи в статусе CANCELED не видны на канбане — отдельная колонка или фильтр.
+55.	Создание/редактирование задач в UI (сейчас только move).
+________________________________________
+Рекомендуемый порядок работ (когда начнёте правки)
+
+1. Маршруты и импорты Response
+2. Роли и шаблоны склада
+3. Модели: transactions, id, Stock unique
+4. transfer_stock и журнал
+5. Модалки base + main.js
+6. ПТО: канбан на board, download, файлы
+7. Админка: department load, super_admin
+8. SECRET_KEY, куки, last_seen
+9. Кадры и прочий техдолг
+Быстрые победы за один вечер: пункты 1–3, 6–7, 14, 17, 24 (частично).
+На неделю: склад (журнал, IntegrityError), ПТО (канбан + файлы), админка, модалки.

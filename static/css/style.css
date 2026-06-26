@@ -36,19 +36,44 @@ body {
     font-size: 1.25rem;
 }
 
-.nav-link {
+/* Базовое состояние: четкий черный текст и иконки для всех неактивных пунктов */
+.sidebar .nav-link {
     padding: 0.8rem 1.5rem;
-    color: #6c757d;
+    color: #212529 !important; /* Насыщенный черный цвет текста */
     display: flex;
     align-items: center;
-    border-left: 3px solid transparent;
+    border-left: 4px solid transparent;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    font-weight: 500;
 }
 
-.nav-link:hover, .nav-link.active {
-    color: var(--accent-color);
-    background: #f0f7ff;
-    border-left-color: var(--accent-color);
-    border-radius: 5px;
+/* Изменение иконки внутри неактивного пункта (тоже черная) */
+.sidebar .nav-link i {
+    color: #212529 !important; 
+    transition: all 0.2s ease;
+}
+
+/* Эффект при наведении мышки (светло-бирюзовый) */
+.sidebar .nav-link:hover {
+    color: #0d6efd !important;
+    background-color: rgba(0, 242, 254, 0.12) !important;
+    border-left-color: rgba(13, 110, 253, 0.4) !important;
+}
+.sidebar .nav-link:hover i {
+    color: #0d6efd !important;
+}
+
+/* Полный сброс для ЛЮБОГО активного пункта (Главная, Склад, Наряды и т.д.) */
+.sidebar .nav-pills .nav-link.active,
+.sidebar .nav-link.active {
+    color: #0d6efd !important; /* Яркий синий текст */
+    background-color: rgba(0, 242, 254, 0.14) !important; /* Нежный бирюзовый фон */
+    border-left-color: #0d6efd !important; /* Яркий синий торец */
+    /* font-weight: 600 !important; */
+}
+.sidebar .nav-link.active i {
+    color: #0d6efd !important; /* Синяя иконка активного пункта */
 }
 
 .main-content {
@@ -58,7 +83,6 @@ body {
 }
 
 /* ЭФФЕКТ МАТОВОГО СТЕКЛА (GLASS-CARD) */
-/* Объединено в одно чистое правило для исключения мерцания и конфликтов прозрачности */
 .glass-card {
     background: rgba(255, 255, 255, 0.85);
     backdrop-filter: blur(12px);
@@ -85,6 +109,7 @@ body {
 .htmx-indicator { display: none; }
 .htmx-request .htmx-indicator { display: inline-block; }
 .htmx-request.htmx-indicator { display: inline-block; }
+.htmx-request.btn { pointer-events: none; opacity: 0.8; }
 
 /* ДИНАМИЧЕСКИЙ ВЫВОД ОШИБОК И АНИМАЦИИ */
 #transfer-error {
@@ -122,3 +147,16 @@ body {
     height: 1em;
     width: 100%;
 }
+
+.card-body::-webkit-scrollbar { width: 4px; }
+.card-body::-webkit-scrollbar-thumb { background: #dee2e6; border-radius: 10px; }
+
+.fade-in {
+    animation: fadeInRow 0.8s ease forwards;
+}
+@keyframes fadeInRow {
+    from { opacity: 0; background-color: #fff9db; }
+    to { opacity: 1; background-color: transparent; }
+}
+
+.btn:active { transform: scale(0.98); transition: transform 0.1s ease; }

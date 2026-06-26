@@ -1,56 +1,40 @@
-# -*- coding: utf-8 -*-
+import sys
+import asyncio
+import os
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
 from sqlalchemy import pool
-
+from sqlalchemy.ext.asyncio import create_async_engine
 from alembic import context
 
+# 1. ФИКС: Импортируем DeclarativeBase из вашей структуры моделей
 from app.core.database import Base
 
-from app.models.company import Employee, Department
-from app.models.project_tasks import Project, Task
-from app.models.leaveRequest_timeSheet import LeaveRequest, Timesheet
-from app.models.warehouse import Material
+# 2. КРИТИЧЕСКИЙ ФИКС: Принудительно импортируем абсолютно ВСЕ файлы моделей,
+# чтобы они зарегистрировались в метаданных DeclarativeBase.metadata перед автогенерацией!
+from app.models import audit
+from app.models import company
+from app.models import inventory
+from app.models import leaveRequest_timeSheet
+from app.models import warehouse
+from app.models import project_tasks
+from app.models import dashboard
 
-from sqlalchemy import create_engine
-
-import os
 os.environ['PGCLIENTENCODING'] = 'utf8'
 
-# this is the Alembic Config object, which provides
-# access to the values within the .ini file in use.
+# Получаем объект конфигурации Alembic
 config = context.config
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
+# Настройка логирования
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
+# Фиксируем единые метаданные для сверки схемы СУБД
 target_metadata = Base.metadata
-
-# other values from the config, defined by the needs of env.py,
-# can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
-# ... etc.
 
 
 def run_migrations_offline() -> None:
-    """Run migrations in 'offline' mode.
-
-    This configures the context with just a URL
-    and not an Engine, though an Engine is acceptable
-    here as well.  By skipping the Engine creation
-    we don't even need a DBAPI to be available.
-
-    Calls to context.execute() here emit the given string to the
-    script output.
-
-    """
+    """Запуск миграций в offline-режиме (генерация SQL-скриптов)."""
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
         url=url,
@@ -63,31 +47,45 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
-def run_migrations_online() -> None:
-    """Run migrations in 'online' mode.
+def do_run_migrations(connection):
+    """Вспомогательная синхронная функция для исполнения миграций внутри асинхронного контекста."""
+    context.configure(connection=connection, target_metadata=target_metadata)
 
-    In this scenario we need to create an Engine
-    and associate a connection with the context.
+    with context.begin_transaction():
+        context.run_migrations()
 
-    """
-    # connectable = engine_from_config(
-        # config.get_section(config.config_ini_section, {}),
-        # prefix="sqlalchemy.",
-        # poolclass=pool.NullPool,
-    # )
+
+async def run_migrations_online() -> None:
+    """Запуск миграций в online-режиме (для асинхронного драйвера asyncpg)."""
     
-    connectable = create_engine(config.get_main_option("sqlalchemy.url"), client_encoding='utf8')
+    # Считываем асинхронный URL из alembic.ini или переменных окружения (.env)
+    db_url = config.get_main_option("sqlalchemy.url")
+    
+    # Создаем правильный асинхронный движок
+    connectable = create_async_engine(
+        db_url,
+        poolclass=pool.NullPool,
+        connect_args={"options": "-c client_encoding=utf8"}  # ФИКС под синтаксис psycopg
+    )
 
-    with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+    async with connectable.connect() as connection:
+        # run_sync выполняет синхронную функцию do_run_migrations в асинхронном потоке соединения
+        await connection.run_sync(do_run_migrations)
 
-        with context.begin_transaction():
-            context.run_migrations()
-
+    await connectable.dispose()
 
 if context.is_offline_mode():
     run_migrations_offline()
 else:
-    run_migrations_online()
+    # ФИКС ДЛЯ WINDOWS И Psycopg: Принудительно настраиваем SelectorEventLoop
+    if sys.platform == "win32":
+        import selectors
+        loop = asyncio.SelectorEventLoop(selectors.SelectSelector())
+        asyncio.set_event_loop(loop)
+        try:
+            loop.run_until_complete(run_migrations_online())
+        finally:
+            loop.close()
+    else:
+        # Для Linux / macOS оставляем стандартный запуск
+        asyncio.run(run_migrations_online())

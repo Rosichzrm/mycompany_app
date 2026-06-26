@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Журнал аудита операций{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="m-0 fw-bold text-dark">
+        <i class="bi bi-shield-shaded text-primary me-2"></i>Журнал аудита операций
+    </h2>
+    <!-- КНОПКА ВОЗВРАТА: Бесшовно перенаправляет на главный дашборд -->
+    <a href="/dashboard" class="btn btn-outline-secondary d-inline-flex align-items-center px-3 fw-semibold shadow-sm transition-all">
+        <i class="bi bi-arrow-left me-2"></i> Вернуться на главную
+    </a>
+</div>
+
+<!-- Блок интерактивного поиска -->
+<div class="mb-4 position-relative">
+    <input type="text" name="search"
+           class="form-control glass-card border p-3 ps-4 shadow-sm font-monospace"
+           placeholder="Быстрый фильтр по ФИО, типу операции или тексту изменений..."
+           hx-get="/admin/audit-logs/search"
+           hx-trigger="keyup changed delay:300ms"
+           hx-target="#audit-logs-rows"
+           hx-indicator="#audit-spinner">
+    <div id="audit-spinner" class="htmx-indicator position-absolute end-0 top-50 translate-middle-y me-3">
+        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+    </div>
+</div>
+
+<div class="card glass-card border-0 shadow-sm p-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+            <thead class="table-light text-secondary uppercase-tracking small">
+                <tr>
+                    <th style="width: 15%">Дата и время</th>
+                    <th style="width: 20%">Исполнитель</th>
+                    <th style="width: 15%">Должность</th>
+                    <th style="width: 20%">Операция</th>
+                    <th style="width: 30%">Детализация изменения</th>
+                </tr>
+            </thead>
+            <!-- Контейнер строк, который будет динамически обновляться через HTMX -->
+            <tbody id="audit-logs-rows" class="text-dark font-monospace">
+                {% include "partials/audit_logs_rows.html" %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

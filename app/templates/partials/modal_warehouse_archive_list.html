@@ -1,0 +1,39 @@
+<div class="modal-content glass-card border-0 shadow">
+    <div class="modal-header border-0 bg-light rounded-top-3">
+        <h5 class="modal-title fw-bold text-dark">
+            <i class="bi bi-archive text-warning me-2"></i>Архив (Консервация складов)
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body p-4">
+        <p class="text-muted small mb-3">Список объектов складского учета, выведенных из эксплуатации. Для их возвращения в систему выберите нужный объект и направьте обоснование:</p>
+        
+        <div class="list-group">
+            {% for wh in archived_warehouses %}
+            <div class="list-group-item d-flex justify-content-between align-items-center p-3 border-light-subtle rounded-2 mb-2 bg-light bg-opacity-25">
+                <div>
+                    <strong class="text-dark font-monospace">📦 {{ wh.name }}</strong>
+                    <small class="text-muted d-block" style="font-size: 0.7rem;">ID объекта: {{ wh.id }}</small>
+                </div>
+                
+                <!-- КНОПКА ЗАПУСКА ДОКУМЕНТООБОРОТА ВОССТАНОВЛЕНИЯ -->
+                <button type="button" 
+						class="btn btn-xs btn-warning fw-bold px-3 d-inline-flex align-items-center shadow-sm"
+						hx-get="/warehouses/delete-request-modal/{{ wh.id }}?action=restore"
+						hx-target="#modal-content"
+						hx-swap="innerHTML">
+					<i class="bi bi-arrow-counterclockwise me-1"></i> Восстановить объект
+				</button>
+            </div>
+            {% else %}
+            <div class="text-center text-muted py-4 small">
+                <i class="bi bi-patch-check text-success d-block mb-1 fs-4"></i>
+                Архив пуст. Все созданные склады активны и находятся в эксплуатации.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="modal-footer border-0 bg-light rounded-bottom-3 p-2">
+        <button type="button" class="btn btn-sm btn-secondary px-3" data-bs-dismiss="modal">Закрыть архив</button>
+    </div>
+</div>

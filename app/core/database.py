@@ -12,6 +12,8 @@ SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 # 3. Создаем Base (всегда, чтобы импорты в моделях не падали)
 Base = declarative_base()
 
+import app.models.dashboard
+
 # Асинхронный движок
 if SQLALCHEMY_DATABASE_URL:
     engine = create_async_engine(SQLALCHEMY_DATABASE_URL, echo=True)

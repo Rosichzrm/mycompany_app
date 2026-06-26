@@ -1,0 +1,28 @@
+<div class="card border-0 shadow-sm p-4 bg-white rounded-3 mb-4">
+    <h5 class="fw-bold text-dark mb-3"><i class="bi bi-file-earmark-text text-primary me-2"></i>Издать приказ об инвентаризации</h5>
+    
+    <form hx-post="/inventory/orders" hx-target="#order-success-msg" hx-on::after-request="this.reset()">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Номер приказа:</label>
+                <input type="text" name="order_number" class="form-control form-control-sm" placeholder="Приказ №45-П" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Дата приказа:</label>
+                <input type="date" name="order_date" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">ID Председателя:</label>
+                <input type="number" name="chairman_id" class="form-control form-control-sm" placeholder="ID" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">ID Членов (через запятую):</label>
+                <input type="text" name="commission_members" class="form-control form-control-sm" placeholder="3, 4, 5" required>
+            </div>
+        </div>
+        <div class="text-end mt-3">
+            <div id="order-success-msg" class="d-inline-block me-3"></div>
+            <button type="submit" class="btn btn-sm btn-primary px-4 fw-bold">🚀 Зарегистрировать приказ</button>
+        </div>
+    </form>
+</div>

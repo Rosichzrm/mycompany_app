@@ -1,0 +1,23 @@
+<div class="modal-content glass-card border-0 shadow" id="modal-content">
+    <div class="modal-header border-0 bg-light rounded-top-3">
+        <h5 class="modal-title fw-bold text-dark">
+            <i class="bi bi-x-circle text-danger me-2"></i>Отклонение заявки
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    
+    <!-- Форма шлет POST-запрос на ваш штатный роут reject-delete из Части 5 -->
+    <form hx-post="/warehouses/reject-delete/{{ request_id }}" hx-target="#warehouse-error-container">
+        <div class="modal-body p-4">
+            <div class="mb-0">
+                <label class="form-label small fw-semibold text-secondary">Укажите причину отказа для кладовщика:</label>
+                <textarea name="comment" class="form-control" rows="3" placeholder="Например: Некорректно указана цель расконсервации / Ошибка в ТОРГ-13..." required></textarea>
+            </div>
+            <div id="warehouse-error-container" class="mt-2"></div>
+        </div>
+        <div class="modal-footer border-0 bg-light rounded-bottom-3 p-3">
+            <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal">Отмена</button>
+            <button type="submit" class="btn btn-danger px-4" data-bs-dismiss="modal">Отклонить документ</button>
+        </div>
+    </form>
+</div>

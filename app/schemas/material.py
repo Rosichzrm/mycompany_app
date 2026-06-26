@@ -1,6 +1,6 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 class MaterialBase(BaseModel):
     name: str
@@ -12,8 +12,9 @@ class MaterialCreate(MaterialBase):
     pass
 
 class MaterialOut(MaterialBase):
+    now_time = datetime.now(timezone.utc)
+    
     id: int
-    created_at: datetime
+    created_at: now_time
 
-    class Config:
-        from_attributes = True # Позволяет Pydantic работать с моделями SQLAlchemy
+    model_config = ConfigDict(from_attributes=True)

@@ -6,13 +6,12 @@
                 <h5 class="fw-bold mb-0 text-dark">{{ material.name }}</h5>
                 <small class="text-muted font-monospace">ID: {{ material.id }}</small>
             </div>
-            
-            {% if user.role.name in ['SUPER_ADMIN', 'WAREHOUSE_KEEPER'] %}
-            <button class="btn btn-sm text-danger border-0 bg-transparent p-1" 
+            {% if can_delete_material %}
+            <button class="btn btn-sm text-danger border-0 bg-transparent p-1"
                     hx-delete="/materials/delete/{{ material.id }}"
                     hx-target="#material-{{ material.id }}"
-                    hx-swap="outerHTML"
-                    hx-confirm="Вы уверены, что хотите безвозвратно удалить номенклатуру '{{ material.name }}'?">
+                    hx-swap="delete"
+                    hx-confirm="Удалить номенклатуру '{{ material.name }}'?">
                 <i class="bi bi-trash"></i>
             </button>
             {% endif %}
@@ -24,79 +23,71 @@
                 {{ total_quantity | round(2) }}
             </span>
             <span class="ms-2 text-muted small fw-semibold">{{ material.unit }}</span>
-            {% if material.min_stock and total_quantity <= material.min_stock %}
-                <span class="ms-auto badge bg-danger bg-opacity-10 text-danger small" style="font-size: 0.7rem;">Дефицит</span>
-            {% endif %}
         </div>
 
-        <div class="bg-light rounded p-2 mb-3 shadow-sm border border-white">
+        <div class="bg-light rounded p-2 mb-3">
             <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-1">
-                <span class="small fw-bold text-secondary text-uppercase" style="font-size: 0.65rem;">Наличие:</span>
-                <button class="btn btn-sm btn-link p-0 text-primary" 
-                        hx-get="/materials/transfer/{{ material.id }}" 
+                <span class="small fw-bold text-secondary text-uppercase">Наличие:</span>
+                {% if can_transfer %}
+                <button class="btn btn-sm btn-link p-0 text-primary"
+                        hx-get="/materials/transfer/{{ material.id }}"
                         hx-target="#modal-content"
                         data-bs-toggle="modal"
                         data-bs-target="#modals-here">
-                    <i class="bi bi-arrow-left-right" style="font-size: 0.85rem;"></i>
+                    <i class="bi bi-arrow-left-right"></i>
                 </button>
+                {% endif %}
             </div>
-
             {% for stock in material.stocks %}
             <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="small text-dark"><i class="bi bi-geo-alt text-muted me-1"></i>{{ stock.warehouse.name }}</span>
-                <span class="badge bg-white text-dark border shadow-sm font-monospace fw-bold" style="font-size: 0.8rem;">
-                    {{ stock.amount | round(2) }} <small class="text-muted" style="font-size: 0.65rem;">{{ material.unit }}</small>
-                </span>
+                <span class="small">{{ stock.warehouse.name }}</span>
+                <span class="badge bg-white text-dark border font-monospace">{{ stock.amount | round(2) }} {{ material.unit }}</span>
             </div>
             {% else %}
-            <div class="small text-muted fst-italic text-center py-2">Нет остатков</div>
+            <div class="small text-muted text-center py-2">Нет остатков</div>
             {% endfor %}
         </div>
 
-        <!-- Логи изменений ТМЦ: фикс вывода дат -->
-        <div class="row g-0 mt-auto pt-2 border-top border-light small text-center">
-            <div class="col-6 border-end border-light">
-                <div class="text-muted opacity-75" style="font-size: 0.65rem;">Последний приход:</div>
+        <div class="row g-0 mt-auto pt-2 border-top small text-center">
+            <div class="col-6 border-end">
+                <div class="text-muted" style="font-size: 0.65rem;">Последний приход:</div>
                 {% set arrivals = material.transactions | selectattr("type", "equalto", "arrival") | list %}
                 <div class="fw-bold text-success" style="font-size: 0.8rem;">
                     {{ arrivals[-1].created_at.strftime('%d.%m.%Y') if arrivals else '—' }}
                 </div>
             </div>
-            <div class="col-6 ps-1">
-                <div class="text-muted opacity-75" style="font-size: 0.65rem;">Последнее списание:</div>
-                {% set departures = material.transactions | selectattr("type", "equalto", "departure") | list %}
+            <div class="col-6">
+                <div class="text-muted" style="font-size: 0.65rem;">Последнее списание:</div>
+                {% set departures = material.transactions | selectattr("type", "equalto", "departure") | list
+                   + (material.transactions | selectattr("type", "equalto", "transfer_out") | list) %}
                 <div class="fw-bold text-danger" style="font-size: 0.8rem;">
                     {{ departures[-1].created_at.strftime('%d.%m.%Y') if departures else '—' }}
                 </div>
             </div>
         </div>
-        
-        <!-- ДВЕ КНОПКИ УПРАВЛЕНИЯ ОПЕРАЦИЯМИ ТМЦ -->
+
         <div class="row g-2 mt-3">
+            {% if can_add_stock %}
             <div class="col-6">
-                <button class="btn btn-sm btn-outline-success w-100 fw-semibold" 
-                        hx-get="/materials/add-stock/{{ material.id }}" 
-                        hx-target="#modal-content"
-                        data-bs-toggle="modal"
-                        data-bs-target="#modals-here">
-                    <i class="bi bi-plus-lg me-1"></i> Приход
-                </button>
+                <button class="btn btn-sm btn-outline-success w-100"
+                        hx-get="/warehouses/add-stock/{{ material.id }}"
+                        hx-target="#modal-content">
+					Приход
+				</button>
             </div>
+            {% endif %}
+            {% if can_remove_stock %}
             <div class="col-6">
-                <button class="btn btn-sm btn-outline-danger w-100 fw-semibold" 
-                        hx-get="/materials/remove-stock/{{ material.id }}" 
-                        hx-target="#modal-content"
-                        data-bs-toggle="modal"
-                        data-bs-target="#modals-here"
-                        {% if is_worker %} disabled {% endif %}>
-                    <i class="bi bi-dash-lg me-1"></i> Списать
-                </button>
+                <button class="btn btn-sm btn-outline-danger w-100"
+                        hx-get="/materials/remove-stock/{{ material.id }}"
+                        hx-target="#modal-content">
+					Списать
+				</button>
             </div>
+            {% endif %}
         </div>
     </div>
 </div>
 {% else %}
-<div class="col-12 text-center py-5 text-muted">
-    <i class="bi bi-inbox-fill h1 d-block mb-2 opacity-50"></i> Складской справочник пуст.
-</div>
+<div class="col-12 text-center py-5 text-muted">Складской справочник пуст.</div>
 {% endfor %}

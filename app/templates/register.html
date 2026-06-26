@@ -12,25 +12,33 @@
             {% endif %}
 
             <form action="/auth/register" method="post" class="row g-3">
+				<div class="col-md-6">
+                    <label class="form-label">Фамилия</label>
+                    <input type="text" name="last_name" class="form-control" required>
+                </div>
                 <div class="col-md-6">
                     <label class="form-label">Имя</label>
                     <input type="text" name="first_name" class="form-control" required>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label">Фамилия</label>
-                    <input type="text" name="last_name" class="form-control" required>
+                    <label class="form-label">Отчество</label>
+                    <input type="text" name="middle_name" class="form-control" required>
                 </div>
                 <div class="col-12">
                     <label class="form-label">Email</label>
                     <input type="email" name="email" class="form-control" required placeholder="example@company.com">
                 </div>
-                <div class="col-12">
+                <div class="col-md-6">
                     <label class="form-label">Логин (Username)</label>
                     <input type="text" name="username" class="form-control" required>
                 </div>
-                <div class="col-12">
+                <div class="col-md-6">
                     <label class="form-label">Пароль</label>
                     <input type="password" name="password" class="form-control" required>
+                </div>
+				<div class="col-12">
+                    <label class="form-label">Должность согласно приказу о назначении</label>
+                    <input type="text" name="position" class="form-control" required placeholder="Ведущий инженер">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Роль</label>
@@ -42,7 +50,7 @@
                     </select>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label">Департамент</label>
+                    <label class="form-label">Отдел</label>
 					<select name="department_id" class="form-select">
 						<option value="">-- Выберите отдел --</option>
 						{% for dept in departments %}

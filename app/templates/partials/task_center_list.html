@@ -1,0 +1,8 @@
+{% for task in tasks %}
+    {% include "partials/task_card.html" %}
+{% else %}
+<div class="text-center text-muted py-5 border border-dashed rounded-3 w-100">
+    <i class="bi bi-clipboard-check text-muted opacity-50 d-block mb-2" style="font-size: 2rem;"></i>
+    <span class="small fw-semibold">Отлично! Все системные задачи закрыты.</span>
+</div>
+{% endfor %}

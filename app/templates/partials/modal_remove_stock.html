@@ -1,7 +1,7 @@
 <div class="modal-content glass-card border-0 shadow">
     <div class="modal-header border-0 pb-0 bg-light rounded-top-3 p-3">
         <h5 class="modal-title fw-bold text-dark">
-            <i class="bi bi-box-arrow-up text-danger me-2"></i>Списание / Расход ТМЦ
+            <i class="bi bi-file-earmark-x text-danger me-2"></i>Оформление Акта списания ТМЦ
         </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
@@ -9,10 +9,26 @@
     <div id="remove-stock-error" class="px-3 pt-2"></div>
     
     <form hx-post="/materials/remove-stock/{{ material.id }}" hx-target="#materials-grid" hx-swap="innerHTML">
-        <div class="modal-body p-4">
+        <div class="modal-body p-4 border border-secondary-subtle">
             <div class="mb-3 p-2 bg-light rounded small text-secondary">
                 <strong>Номенклатура:</strong> {{ material.name }}<br>
                 <strong>Единица измерения:</strong> {{ material.unit }}
+            </div>
+
+            <!-- Реквизиты Акта списания -->
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold text-secondary">№ Акта списания:</label>
+                    <input type="text" name="act_number" class="form-control border-secondary-subtle" placeholder="Напр: АКТ-2026/14" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold text-secondary">Причина / Обоснование:</label>
+                    <select name="reason" class="form-select border-secondary-subtle" required>
+                        <option value="Брак">Производственный брак / Дефект</option>
+                        <option value="Расход на объект">Выдача в производство на объект ПТО</option>
+                        <option value="Истек срок">Истечение срока годности / Порча</option>
+                    </select>
+                </div>
             </div>
 
             <div class="mb-3">
@@ -40,7 +56,7 @@
             <button type="button" class="btn btn-outline-secondary px-3 mb-0" data-bs-dismiss="modal">Отмена</button>
             <button type="submit" class="btn btn-danger px-4 mb-0 d-inline-flex align-items-center fw-semibold">
                 <span class="htmx-indicator spinner-border spinner-border-sm me-2" role="status"></span>
-                Провести расход
+                Утвердить и Списать
             </button>
         </div>
     </form>

@@ -1,35 +1,69 @@
-import bcrypt
-from datetime import datetime, timedelta
-from jose import jwt
-import os
+from fastapi import HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.repositories.user import UserRepository
+from app.core import security
+from app.models.company import Employee, UserRole
 
-# Настройки JWT
-SECRET_KEY = os.getenv("SECRET_KEY", "super-secret-key-123")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_HOURS = 8
+class AuthService:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+        self.user_repo = UserRepository(db)
 
-def hash_password(password: str) -> str:
-    """Хеширование пароля: строка -> хешированная строка"""
-    # 1. Переводим строку в байты
-    pwd_bytes = password.encode('utf-8')
-    # 2. Генерируем соль и хешируем
-    salt = bcrypt.gensalt()
-    hashed = bcrypt.hashpw(pwd_bytes, salt)
-    # 3. Возвращаем как строку для хранения в БД
-    return hashed.decode('utf-8')
+    async def authenticate_user(self, username: str, plain_password: str) -> str:
+        """
+        Бизнес-логика входа: проверка существования пользователя, 
+        верификация пароля и генерация JWT-токена.
+        """
+        user = await self.user_repo.get_by_username(username)
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, 
+                detail="Неверное имя пользователя или пароль"
+            )
+            
+        # Проверяем пароль утилитой из core.security
+        if not security.verify_password(plain_password, user.hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, 
+                detail="Неверное имя пользователя или пароль"
+            )
+            
+        # Генерируем токен, записывая в sub уникальный ID пользователя (для get_current_user)
+        token = security.create_access_token(data={"sub": str(user.id), "role": user.role.name})
+        return token
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Проверка пароля: сырой пароль vs хеш из базы"""
-    try:
-        pwd_bytes = plain_password.encode('utf-8')
-        hashed_bytes = hashed_password.encode('utf-8')
-        return bcrypt.checkpw(pwd_bytes, hashed_bytes)
-    except Exception:
-        return False
-        
-def create_access_token(data: dict):
-    """Создание JWT токена"""
-    to_encode = data.copy()
-    expire = datetime.utcnow() + timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
-    to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    async def register_new_employee(self, employee_data: dict) -> Employee:
+        """
+        Бизнес-логика регистрации нового сотрудника с проверкой системных ограничений.
+        Управляет транзакцией СУБД (commit/rollback).
+        """
+        existing_user = await self.user_repo.get_by_username(employee_data["username"])
+        if existing_user:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, 
+                detail="Пользователь с таким именем уже существует"
+            )
+
+        # Бизнес-правило системы: Не более 3 Супер-Администраторов
+        if employee_data.get("role") == UserRole.SUPER_ADMIN:
+            admin_count = await self.user_repo.count_super_admins()
+            if admin_count >= 3:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST, 
+                    detail="Достигнут лимит Супер-Администраторов в системе"
+                )
+
+        # Хешируем пароль утилитой ядра перед отправкой данных в репозиторий
+        employee_data["hashed_password"] = security.hash_password(employee_data.pop("password"))
+
+        try:
+            new_user = await self.user_repo.create_employee(employee_data)
+            await self.db.commit()  # Фиксируем транзакцию только при успешном завершении всех шагов
+            await self.db.refresh(new_user)  # Обновляем объект, чтобы подтянуть сгенерированные БД поля
+            return new_user
+        except Exception:
+            await self.db.rollback()  # Откатываем транзакцию в случае любой непредвиденной ошибки БД
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
+                detail="Ошибка при сохранении пользователя в базу данных"
+            )

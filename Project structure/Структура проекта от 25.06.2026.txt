@@ -1,0 +1,150 @@
+python FastAPI, БД PostgreSQL 17,  HTMX, Alembic, Jinja2, pandas, pydantic, pytest
+my_app/
+│
+├── app/
+│   ├── core/                           # Системное ядро приложения
+│   │   ├── __init__.py			# Пустой
+│   │   ├── database.py                 # Загружает окружение, получает URL базы данных, Асинхронный движок, Фабрика асинхронных сессий, Асинхронный генератор для FastAPI (get_db)
+│   │   ├── security.py                 # Проверка авторизации и ролей (hash_password, verify_password, create_access_token, _unauthorized, get_current_user, role_required)
+│   │   ├── seeds.py                    # (run_system_seeds, СИД СУПЕР-АДМИНИСТРАТОРА, СИСТЕМНЫХ ВИДЖЕТОВ, ГЛОБАЛЬНЫХ НАСТРОЕК СИСТЕМЫ)
+│   │   └── templates.py                # Конфигурация шаблонизатора Jinja2 (get_global_branding)
+│   │
+│   ├── models/                         # ORM-модели базы данных (SQLAlchemy)
+│   │   ├── __init__.py                 # Base, Department, Employee, Project, Task, LeaveRequest, Timesheet, Material, Warehouse, Stock, MaterialTransaction, WarehouseDeleteRequest, __all__
+│   │   ├── company.py                  # Модели Employee (Сотрудники), UserRole (Enum ролей), Department, SystemSetting
+│   │   ├── warehouse.py                # Модели Warehouse, Material, Stock, WarehouseDeleteRequest, MaterialTransaction, WriteOffReason (Причины списания)
+│   │   ├── inventory.py                # Модели InventorySession (Ведомости), InventoryOrder (Приказы комиссии), inventory_commission, InventoryItem
+│   │   ├── dashboard.py                # Модель DashboardWidget (Виджеты), UserWidgetPlacement (Не доработанная индивидуальные виджеты)
+│   │   ├── base.py                     # Модель TimestampMixin
+│   │   ├── audit.py                    # Модель AuditLog (Журнал системного аудита безопасности)
+│   │   ├── project_tasks.py            # Модель задач TaskStatu, TaskPriority, ProjectType, FileCategory, Project, ProjectFile, Task (Логика не до деланная)
+│   │   └── leaveRequest_timeSheet.py   # LeaveRequest, Timesheet (Логика не до деланная)
+│   │
+│   ├── repositories/                   # Абстракция работы с базой данных (SQL-запросы, FOR UPDATE локи)
+│   │   ├── __init__.py                 # Пустой файл
+│   │   ├── base.py                     # BaseRepository (__init__, get_by_id, get_all, create, delete)
+│   │   ├── inventory.py                # InventoryRepository (get_session_with_lock, get_session_with_relations, get_warehouse_stocks, get_unsigned_commission_members, get_session_items, get_stock_with_lock, add_entry, │   │   │                                    link_commission_member, update_items_factual_quantity, update_commission_signature)
+│   │   ├── material.py                 # MaterialRepository (методы get_all, get_by_id, search, get_stock_with_lock, add_stock_entry, add_transaction_entry, add_audit_entry, delete)
+│   │   ├── user.py                     # Поиск по username и ID, UserRepository (метод get_by_username, get_by_id, get_all_employees_with_departments, create_employee, count_super_admins, get_all_departments)
+│   │   ├── project.py                  # ProjectRepository (методы get_project_board_data, add_project_file, get_file_by_id, delete_project_file, get_all_with_tasks), TaskRepository (методы update_status)
+│   │   ├── dashboard.py                # DashboardRepository (методы __init__, get_active_widgets, get_user_inventory_orders, get_active_inventories_count, get_raw_enriched_tasks)
+│   │   └── warehouse.py                # WarehouseRepository (методы create_delete_request, get_delete_request_by_id, get_all_active_delete_requests)
+│   │
+│   ├── services/                       # Изолированная бизнес-логика (Fat Services)
+│   │   ├── __init__.py                 # Пустой файл
+│   │   ├── auth.py                     # AuthService, (методы authenticate_user, register_new_employee)
+│   │   ├── file_storage.py             # EXTERNAL_UPLOAD_DIR, (методы sanitize_folder_name, sanitize_filename, save_file_to_external_storage, write_file_stream, delete_file_from_storage)
+│   │   ├── inventory.py                # InventoryService, (методы create_inventory_session, sign_inventory_document, complete_and_apply_inventory)
+│   │   ├── warehouse.py                # WarehouseService, (методы add_material_stock, create_material_with_initial_stock, transfer_material, remove_material_stock, process_warehouse_liquidation)
+│   │   ├── warehouse_workflow.py       # Комплексный документооборот: WarehouseWorkflowService (методы process_warehouse_liquidation, process_warehouse_restoration)
+│   │   ├── project.py                  # ProjectService, (методы upload_project_file, delete_project_file, move_task_status) (Логика не до работана)
+│   │   └── dashboard.py                # DashboardMetricsService (get_common_metrics, get_enriched_tasks)
+│   │
+│   ├── routes/                         # Тонкие контроллеры (Thin Controllers)
+│   │   ├── __init__.py                 # Пустой файл
+│   │   ├── auth.py                     # /get login(login_page), post login(login)), /post  logout(logout), /get register(register_page), post register(register)
+│   │   ├── admin.py                    # get /settings (get_admin_settings_page), post /change_password(change_password), post /update-system-config/{config_key}(update_config), get /employees(admin_employees), get /employees/table     │   │   │                                 (get_employees_table), post /employees/toggle-status/{user_id}(toggle_user_status), delete /employees/delete/{user_id}(delete_employee), get /departments(admin_departments), post                 │   │   │                                 /departments/create(create_department), get /audit-logs(get_audit_logs), get /audit-logs/search (search_audit_logs), get /manage/user/{emp_id} (edit_user_profile_page), post 			│   │   │ 	                          /manage/user/{emp_id}/save(save_user_profile_changes)
+│   │   ├── inventory.py                # CreateInventoryRequest, UpdateFactRequest, get "" (list_inventories_page), post "" (create_inventory_session), patch /{session_id}/fact (fill_inventory_fact), post /{session_id}/sign              │   │   │                                 (sign_inventory_document), post /{session_id}/complete (complete_and_apply_inventory), get /{session_id}/sheet (get_inventory_sheet) (Логика не до работана)
+│   │   ├── materials.py                # ALLOWED_WAREHOUSE_ROLES, get "/"(list_materials), post /add(add_material), delete /delete/{material_id}(delete_material), get /search(search_materials), get /remove-stock/{material_id}            │   │   │                                 (get_remove_stock_form), post /remove-stock/{material_id}(process_remove_stock)
+│   │   ├── projects.py                 # ALLOWED_PTO_ROLES, get_kanban_columns_by_type, get /tasks(list_projects_page), post /projects/create(create_project), get /projects/{project_id}/board(get_project_board), post /projects/          │   │   │                                 {project_id}/upload-file(upload_project_file), delete /projects/files/{file_id}(delete_project_file), post /tasks/{task_id}/move(move_task_status), get /projects/new-modal(get_new_project_modal) │   │   │                                 (Логика не до работана)
+│   │   ├── warehouses.py               # ALLOWED_WAREHOUSE_ROLES, cast_to_int, класс WarehouseDeleteRequestCreate, get /transfer/{material_id}(get_transfer_form), post /transfer/{material_id}(process_transfer), get /add-stock/          │   │   │                                  {material_id}(get_add_stock_form), post /add-stock/{material_id}(process_add_stock), get /new (new_warehouse_form), post /add(add_warehouse), get /delete-request-modal/{warehouse_id}             │   │   │                                  (get_delete_request_modal), post /request-delete (create_delete_request), post /approve-delete/{request_id}(approve_warehouse_delete), /reject-delete/{request_id} (reject_warehouse_delete), post │   │   │                                  /archive-delete-request/{request_id} (archive_delete_request), post /restore/{warehouse_id} (restore_warehouse_from_archive), post /request-restore (create_restore_request), get /reject-modal/  │   │   │                                  {request_id} (get_reject_comment_modal), post /approve-restore/{request_id} (approve_warehouse_restore), get /archive-list-modal (get_archive_warehouses_modal), post /approve-add/{request_id}   │   │   │                                 (approve_warehouse_creation)
+│   │   ├── reports.py                  # get /monthly-stock(export_monthly_report) Формирование оборотно-сальдовой ведомости
+│   │   │
+│   │   └── dashboard/                  # Оптимизированный домен Главных страниц
+│   │       ├── __init__.py             # Главный оркестратор (Диспетчер ролей / Редиректы) и фоновый рефреш
+│   │       ├── admin.py                # Панель Суперадминистратора (/dashboard/admin) get /admin (get_admin_dashboard)
+│   │       ├── accountant.py           # Рабочее место Бухгалтера (/dashboard/accountant) get /accountant (get_accountant_dashboard)
+│   │       ├── keeper.py               # Консоль Кладовщика (/dashboard/keeper) get /keeper (get_keeper_dashboard)
+│   │       └── clerk.py                # Интерфейс Делопроизводителя (/dashboard/clerk) Пустой файл
+│   │
+│   ├── schemas/                        # Pydantic схемы (DTO)
+│   │   ├── employee.py                 # InventorySessionShort, EmployeeProfileResponse
+│   │   ├── inventory.py                # InventoryItemResponse, InventoryCommissionMember, InventorySessionResponse
+│   │   ├── material.py                 # MaterialBase, MaterialCreate, MaterialOut
+│   │   ├── dashboard.py                # MaterialBase, MaterialCreate, MaterialOut
+│   │   └── user.py                     # UserCreate схема
+│   │
+│   └── templates/                      # Визуальный слой (Jinja2 HTML-шаблоны)
+│       ├── base.html                   # Главный каркас сайта (Подключение Bootstrap, HTMX, каркас #modals-here)
+│       ├── admin_settings.html         # Вроде не рабочий
+│       ├── login.html                  # Окно входа
+│       ├── materials.html              # Главный каркас сайта учет материальных ценностей
+│       ├── register.html               # Модальное окно регистрации
+│       │
+│       ├── admin/                      
+│       │   ├── audit_logs_table.html  # Журнал аудита операций (hx-indicator="#audit-spinner">, hx-target="#audit-logs-rows")
+│       │   ├── departments.html       # Управление отделами (сайт в который загружается карточка "partials/dept_list.html")
+│       │   ├── departments_page.html  # Файл обертка для "admin/departments.html"
+│       │   └── edit_user.html         # Сайт изменения кадровых реквизитов и доступов к информационной системе ERP
+│       │       
+│       │
+│       ├── dashboard/                  # Полноэкранные страницы ролей
+│       │   ├── admin_main.html         # Главный экран Администратора (Поле #admin-task-field)
+│       │   ├── accountant_main.html    # Главный экран Бухгалтера Тани Булановой
+│       │   ├── keeper_main.html        # Личный кабинет Кладовщика (Поле #keeper-task-field)
+│       │   ├── clerk_main.html         # Канцелярия Делопроизводителя
+│       │   ├── manage_employees.html   # Управление персоналом сюда загружаются строки из "partials/employees_table_rows.html"
+│       │   ├── manage_roles_widgets.html # Матрица прав и зон виджетов
+│       │   └── widgets/
+│       │       ├── inventory_commission.html # ВИДЖЕТ СОЗДАНИЯ ПРИКАЗОВ О НАЗНАЧЕНИИ КОМИССИИ
+│       │       ├── inventory_lifecycle.html  # ВИДЖЕТ ИНВЕНТАРИЗАЦИИ НА СТОЛЕ РУКОВОДСТВА (Управление инвентаризационными ведомостями)
+│       │       ├── material_requests.html    # ВИДЖЕТ: ЗАЯВКИ НА МАТЕРИАЛЫ
+│       │       ├── monthly_report.html       # ВИДЖЕТ: Оборотно-сальдовая ведомость
+│       │       ├── my_commission             # ВИДЖЕТ: БЛОК ПРИКАЗЫ, ГДЕ ТЕКУЩИЙ СОТРУДНИК В КОМИССИИ
+│       │       └── widgets_orchestrator.html # Динамический рендеринг блоков по экранным зонам
+│       │
+│       ├── inventory/                      
+│       │   ├── inventory_list.html     # Карточка строительного объекта с вкладками
+│       │   ├── inventory_row.html      # Строки таблицы текущих сессий инвентаризации
+│       │   └── inventory_sheet.html    # Инвентаризационный бланк (Интерактивный бланк пересчета)
+│       │
+│       ├── projects/                      
+│       │   ├── project_view.html       # Инвентаризация ТМЦ (hx-target="#inventory-table-body", hx-swap="afterbegin")
+│       │   ├── projects_list.html      # Лист карточек строительных объектов
+│       │   └── macros/
+│       │       └── tabs.html # Кликабельные вкладки для карточки строительного объекта
+│       │
+│       │
+│       └── partials/                      # Динамические HTML-фрагменты для HTMX-подмены
+│           ├── employees_table_rows.html  # Чистый цикл вывода строк пользователей с указанием должности, статусом в сети и кнопками блокировки и удаления
+│           │
+│           ├── materials_list.html     # Цикл карточек материалов для страницы учета материальных ценностей
+│           │
+│           ├── modal_project_add.html  # Окно добавления строительных объектов (логика не до работана)
+│           ├── modal_remove_stock.html # Окно оформления Акта списания ТМЦ
+│           ├── modal_add_stock.html    # Форма проведения прихода ТМЦ
+│           ├── modal_transfer.html     # Окно проведения межскладского перевода
+│           │
+│           ├── error_message.html      # Универсальная плашка ошибок (alert-danger / alert-warning)
+│           │
+│           ├── modal_warehouse_add.html             # Форма заявки на открытие нового склада
+│           ├── modal_warehouse_archive_list.html    # Модалка просмотра консервации складов (Архив)
+│           ├── modal_warehouse_delete_request.html  # Универсальное окно логики ТОРГ-13 и Актов списания
+│           ├── modal_warehouse_reject_reason.html   # Окно ввода комментария при отказе в согласовании
+│           ├── modal_warehouse_restore_request.html # Окно ввода комментария при востановлении склада из архива
+│           │
+│           ├── project_files_list.html              # Загруженные файлы к строительным объектам
+│           │
+│           ├── kanban_board.html       # Цикл задач в виде канбан-доски (Панель управления кнопками hx-target="#kanban-board-container", hx-swap="innerHTML")
+│           │
+│           ├── task_inventory.html        # Карточка утверждения результатов инвентаризации (Логика не до делана, карточка не до делана)
+│           ├── task_warehouse_delete.html # Универсальная карточка заявки (Создание / Архив / Ликвидация)
+│           ├── task_center_list.html      # Чистый цикл вывода карточек задач на лету (без тяжелых страниц)
+│           └── task_card.html             # Единый каркас-распределитель типов системных задач
+│
+├── static/                             # Статические файлы фронтенда
+│   ├── css/
+│   │   ├── bootstrap.min.css           # Стили Bootstrap 5
+│   │   └── style.min.css               # Стили Bootstrap 5
+│   └── js/
+│       ├── bootstrap.bundle.min.js     # Скрипты Bootstrap 5 (Модальные окна)
+│       ├── main.js                     # Глобальные события htmx:afterSwap, закрытие окон и тосты
+│       ├── widgets.js                  # Кастомные обработчики виджетов
+│       └── warehouses.js               # Кастомные обработчики складских интерфейсов и тоста архива
+│
+├── migrations/                         # Папка миграций базы данных Alembic
+│   └── env.py
+│
+├── alembic.ini                         # Конфигурация управления миграциями
+├── main.py                             # Точка входа FastAPI (Инициализация приложения, подключение роутеров)
+└── requirements.txt                    # Зависимости проекта (FastAPI, SQLAlchemy, Psycopg 3, Uvicorn, Jinja2)

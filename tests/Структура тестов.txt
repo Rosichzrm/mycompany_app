@@ -1,0 +1,10 @@
+tests/
+│
+├── conftest.py          # Главные фикстуры: клиент, сессия БД, очистка данных
+├── unit/                # Чистые тесты без БД
+│   ├── test_schemas.py  # Проверка валидации Pydantic
+│   └── test_reports.py  # Проверка аналитики pandas
+│
+└── integration/         # Тесты с обращением к БД и API
+    ├── test_auth.py     # Авторизация и права доступа
+    └── test_billing.py  # Финансы и HTMX-ответы

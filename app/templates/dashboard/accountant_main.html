@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Главная | Рабочее место Бухгалтера{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="fw-bold text-dark m-0"><i class="bi bi-calculator-fill text-success me-2"></i>Рабочий стол Бухгалтерии ТМЦ</h2>
+    <p class="text-muted small">Финансовый акцепт документов и согласование списаний</p>
+</div>
+
+<!-- БЛОК: ПОЛЕ ЗАДАЧ НА ИСПОЛНЕНИЕ -->
+<div class="row">
+    <div class="col-xl-8 col-12">
+        <div class="card border-0 shadow-sm p-4 bg-white rounded-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold m-0 text-secondary text-uppercase small" style="letter-spacing: 0.5px;">
+                    <i class="bi bi-journal-check text-success me-2"></i>Документы на подпись и проводку ({% if tasks %}{{ tasks | length }}{% else %}0{% endif %})
+                </h5>
+                <span class="badge bg-danger bg-opacity-10 text-danger font-monospace">Требует акцепта</span>
+            </div>
+
+            <div class="d-flex flex-column gap-3" id="accountant-task-field">
+                {% for task in tasks %}
+                	{% include "partials/task_card.html" %}
+                {% else %}
+                <div class="text-center text-muted py-5 border border-dashed rounded-3">
+                    <i class="bi bi-check2-all text-success d-block mb-2" style="font-size: 2.5rem;"></i>
+                    <span class="small fw-semibold text-success">Все первичные документы согласованы и проведены в балансе.</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Боковая панель быстрых отчетов для бухгалтера -->
+    <div class="col-xl-4 col-12 mt-4 mt-xl-0">
+        {% if show_report_block %}
+        <div class="card border-0 shadow-sm p-4 bg-success bg-opacity-5 h-100 border-start border-success border-3">
+            <h6 class="fw-bold text-dark mb-3">
+                <i class="bi bi-file-earmark-excel text-success me-1"></i>Бухгалтерская отчетность
+            </h6>
+            {% include "partials/monthly_report_widget.html" %}
+        </div>
+        {% else %}
+        <!-- Если отчет отключен, можно вывести заглушку или другой блок, например контакты техподдержки -->
+        <div class="card border-0 shadow-sm p-4 bg-light h-100 text-center justify-content-center border-dashed">
+            <i class="bi bi-lock text-secondary mb-2" style="font-size: 1.5rem;"></i>
+            <span class="small text-muted">Дополнительные модули отчетности не назначены администратором.</span>
+        </div>
+        {% endif %}
+    </div>
+	<!-- Единственная строчка для вывода всех разрешенных виджетов сотрудника -->
+	{% include "dashboard/widgets/widgets_orchestrator.html" %}
+</div>
+{% endblock %}

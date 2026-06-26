@@ -1,6 +1,6 @@
 Генерация миграции
 
-alembic revision --autogenerate -m "add_projects_tasks_and_last_seen"
+alembic revision --autogenerate -m "add_clerk_main"
 
 Проверка файла по пути migrations/versions/последний файл
 

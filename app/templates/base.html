@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -19,47 +20,47 @@
 <body>
 
 	<aside class="sidebar d-flex flex-column p-3 bg-light" style="width: 280px; height: 100vh;">
-		<a href="/" class="d-flex align-items-center mb-3 link-dark text-decoration-none">
-			<span class="fs-4 fw-bold">ЮМС App</span>
+		<a href="" class="d-flex align-items-center mb-3 text-decoration-none">
+			<span class="fs-4 fw-bold me-4">ЮМС App</span>
 		</a>
 		<hr>
 		<ul class="nav nav-pills flex-column mb-auto">
 			<!-- Общие разделы для всех авторизованных -->
 			<li class="nav-item">
-				<a href="/dashboard" class="nav-link link-dark">
+				<a href="/dashboard" class="nav-link">
 					<i class="bi bi-house-door me-2"></i> Главная
 				</a>
 			</li>
 
 			<!-- Раздел ПТО -->
-			{% if user.role.value in ['SUPER_ADMIN', 'CHIEF_ENGINEER', 'PTO_HEAD', 'PTO_ENGINEER'] %}
+			{% if current_user.role.value in ['SUPER_ADMIN', 'CHIEF_ENGINEER', 'PTO_HEAD', 'PTO_ENGINEER'] %}
 			<li>
-				<a href="/pto/tasks" class="nav-link link-dark">
+				<a href="/pto/tasks" class="nav-link">
 					<i class="bi bi-journal-check me-2"></i> Наряды и графики
 				</a>
 			</li>
 			{% endif %}
 
 			<!-- Раздел Склад и Снабжение -->
-			{% if user.role.value in ['SUPER_ADMIN', 'WAREHOUSE_KEEPER', 'SUPPLY_OFFICER'] %}
+			{% if current_user.role.value in ['SUPER_ADMIN', 'WAREHOUSE_KEEPER', 'SUPPLY_OFFICER'] %}
 			<li>
-				<a href="/materials" class="nav-link link-dark">
+				<a href="/materials" class="nav-link">
 					<i class="bi bi-box-seam me-2"></i> Склад (ТМЦ)
 				</a>
 			</li>
 			{% endif %}
 
 			<!-- Раздел Бухгалтерия и Кадры -->
-			{% if user.role.value in ['SUPER_ADMIN', 'ACCOUNTANT', 'CLERK'] %}
+			{% if current_user.role.value in ['SUPER_ADMIN', 'ACCOUNTANT', 'CLERK'] %}
 			<li>
-				<a href="/hr/documents" class="nav-link link-dark">
+				<a href="/hr/documents" class="nav-link">
 					<i class="bi bi-file-earmark-person me-2"></i> Кадры и Документы
 				</a>
 			</li>
 			{% endif %}
 
 			<!-- Панель управления только для ОДНОГО админа -->
-			{% if user.role.value == 'SUPER_ADMIN' %}
+			{% if current_user.role.value == 'SUPER_ADMIN' %}
 			<hr>
 			<div class="px-3 mb-2">
 				<span class="text-uppercase small fw-bold text-muted" style="letter-spacing: 1px;">
@@ -67,13 +68,29 @@
 				</span>
 			</div>
 			<li>
-				<a href="/admin/employees" class="nav-link link-dark">
+				<a href="/admin/settings" class="nav-link">
+					<i class="bi bi-gear-fill me-2"></i> Настройка программы
+				</a>
+			</li>
+			<!-- <li class="nav-item"> -->
+				<!-- Кнопка конструктора главных страниц со стилизацией под ваше меню -->
+				<!-- <a class="nav-link fw-semibold font-monospace small text-warning" href="/dashboard/manage"> -->
+					<!-- <i class="bi bi-sliders text-warning me-2"></i>Конструктор страниц -->
+				<!-- </a> -->
+			<!-- </li> -->
+			<li>
+				<a href="/admin/employees" class="nav-link">
 					<i class="bi bi-people-fill me-2"></i> Настройка Сотрудники
 				</a>
 			</li>
 			<li>
-				<a href="/admin/departments" class="nav-link link-dark">
+				<a href="/admin/departments" class="nav-link">
 					<i class="bi bi-diagram-3-fill me-2"></i> Настройка Отделы
+				</a>
+			</li>
+			<li>
+				<a href="/admin/audit-logs" class="nav-link">
+					<i class="bi bi-clock-history me-2"></i> История операций
 				</a>
 			</li>
 			{% endif %}
@@ -91,14 +108,19 @@
         {% block content %}{% endblock %}
     </main>
 	<!-- 5. Контейнер для модалок  -->
-	<div id="modals-here" class="modal fade" tabindex="-1">
-		<div class="modal-dialog modal-dialog-centered" id="modal-content">
-			<!-- Сюда HTMX вставит содержимое -->
+	<div id="modals-here" class="modal fade" tabindex="-1" aria-labelledby="modalsLabel" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered modal-xl">
+			<div class="modal-content" id="modal-content">
+				<!-- Сюда HTMX вставит содержимое partials/modal_warehouse_delete_request.html -->
+			</div>
 		</div>
 	</div>
 
     <!-- 6. Скрипты в конце тела (для скорости загрузки) -->
     <script src="{{ url_for('static', path='/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ url_for('static', path='/js/main.js') }}"></script>
+	<script src="{{ url_for('static', path='/js/warehouses.js') }}"></script>
+	<script src="{{ url_for('static', path='/js/widgets.js') }}"></script>
+	{% block scripts %}{% endblock %}
 </body>
 </html>

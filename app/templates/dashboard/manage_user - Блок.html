@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Управление настройками пользователей{% endblock %}
+
+{% block content %}
+<style>
+    /* Стиль для превращения всей строки таблицы в кликабельную ссылку */
+    .clickable-row { cursor: pointer; transition: background-color 0.15s ease; }
+    .clickable-row:hover { background-color: rgba(0, 123, 255, 0.04) !important; }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-light">
+    <div>
+        <h2 class="m-0 fw-bold text-dark">
+            <i class="bi bi-sliders text-primary me-2"></i>Настройка прав пользователя
+        </h2>
+        <p class="text-muted small m-0">Нажмите на любого сотрудника в списке для детальной настройки его персональных виджетов и экранных зон.</p>
+    </div>
+    <a href="/dashboard" class="btn btn-sm btn-outline-secondary fw-semibold">
+        ← На главную
+    </a>
+</div>
+
+<!-- РЕЕСТР ПОЛЬЗОВАТЕЛЕЙ -->
+<div class="card border-0 shadow-sm p-4 bg-white rounded-3">
+    <div class="table-responsive">
+        <table class="table align-middle m-0">
+            <thead class="table-light text-secondary font-monospace uppercase-tracking" style="font-size: 0.75rem;">
+                <tr>
+                    <th style="width: 50%;" class="ps-4">Пользователь</th>
+                    <th style="width: 50%;" class="pe-4">Отдел и должность</th>
+                </tr>
+            </thead>
+            <tbody class="text-dark font-monospace fs-6">
+                {% for emp in employees_list %}
+                <!-- onclick делает всю строку полноценной ссылкой перенаправления -->
+                <tr class="clickable-row" onclick="window.location.href='/admin/manage/user/{{ emp.id }}'">
+                    
+                    <!-- КОЛОНКА 1: ПОЛЬЗОВАТЕЛЬ (ФИО) -->
+                    <td class="ps-4 py-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="bg-light text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold text-uppercase shadow-inner border border-primary-subtle" style="width: 42px; height: 42px; min-width: 42px; font-size: 0.95rem;">
+                                {{ emp.last_name[0] if emp.last_name else '?' }}{{ emp.first_name[0] if emp.first_name else '' }}
+                            </div>
+                            <div>
+                                <span class="fw-bold text-dark d-block mb-0.5" style="font-size: 0.95rem;">
+                                    {{ emp.last_name }} {{ emp.first_name }} {{ emp.middle_name if emp.middle_name else '' }}
+                                </span>
+								<div class="d-flex flex-column gap-0.5 small font-monospace text-muted" style="font-size: 0.75rem;">
+									<span><i class="bi bi-person me-1"></i>Логин: @{{ emp.username }}</span>
+									<!-- Выводим пароль (если у вас в модели есть plain-поле, иначе пишем пароль по умолчанию) -->
+									<span><i class="bi bi-key me-1"></i>Пароль: <span class="text-danger fw-bold">{{ emp.plain_password if emp is defined else '*********' }}</span></span>
+								</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <!-- КОЛОНКА 2: ОТДЕЛ (Название + Должность + Техническая роль) -->
+                    <td class="pe-4">
+                        <div class="d-flex flex-column gap-1">
+                            <span class="fw-bold text-primary" style="font-size: 0.9rem;">
+                                <i class="bi bi-building me-1"></i>
+                                «{{ emp.department.name if emp.department else 'Глобальный контур управления' }}»
+                            </span>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <!-- КАДРОВАЯ ДОЛЖНОСТЬ -->
+                                <span class="text-dark fw-semibold" style="font-size: 0.85rem;">
+                                    <i class="bi bi-person-badge text-secondary me-1"></i>{{ emp.position if emp.position else 'Должность не указана' }}
+                                </span>
+                                <!-- ТЕХНИЧЕСКАЯ СИСТЕМНАЯ РОЛЬ -->
+                                <span class="badge bg-light text-secondary border rounded-pill font-monospace px-2 py-0.5" style="font-size: 0.65rem;" title="Системный уровень прав доступа">
+                                    {{ emp.role.value if emp.role is defined else emp.role }}
+                                </span>
+                            </div>
+                        </div>
+                    </td>
+
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="2" class="text-center text-muted py-5">
+                        <i class="bi bi-people d-block fs-1 mb-2 text-secondary"></i>
+                        Сотрудники с активными аккаунтами не найдены.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

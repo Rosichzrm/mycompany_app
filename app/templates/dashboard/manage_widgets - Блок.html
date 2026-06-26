@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+<!-- {% block title %}Главная | Панель Администратора{% endblock %} -->
+
+{% block content %}
+<!-- <head> -->
+    <!-- <meta charset="UTF-8"> -->
+    <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0"> -->
+    <!-- <title>Управление виджетами — Панель Администратора</title> -->
+    <!-- Подключаем htmx, чтобы интерактивные чекбоксы «ожили» -->
+    <!-- <script src="/static/js/htmx.min.js"></script> -->
+    <!-- <style> -->
+        <!-- body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 20px; } -->
+        <!-- .container { max-width: 900px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); } -->
+        <!-- h2 { margin-top: 0; color: #222; border-bottom: 2px solid #007bff; padding-bottom: 10px; } -->
+        <!-- .widget-block { background: #fafafa; border: 1px solid #eef0f2; border-radius: 6px; padding: 20px; margin-bottom: 20px; position: relative; } -->
+        <!-- .widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px dashed #ddd; padding-bottom: 8px; gap: 10px; } -->
+        <!-- .widget-title { font-size: 1.2rem; font-weight: bold; color: #007bff; margin: 0; flex-grow: 1; } -->
+        <!-- .widget-key { font-family: monospace; background: #e9ecef; padding: 2px 6px; border-radius: 4px; font-size: 0.9rem; } -->
+        <!-- .roles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; } -->
+        <!-- .role-item { display: flex; align-items: center; background: #fff; border: 1px solid #ced4da; padding: 8px 12px; border-radius: 4px; cursor: pointer; transition: background 0.2s; } -->
+        <!-- .role-item:hover { background: #f1f3f5; } -->
+        <!-- .role-item input { margin-right: 10px; width: 16px; height: 16px; cursor: pointer; } -->
+        <!-- .actions { margin-top: 30px; display: flex; justify-content: space-between; align-items: center; } -->
+        <!-- .btn { display: inline-block; padding: 12px 24px; font-size: 1rem; font-weight: bold; text-decoration: none; border-radius: 4px; border: none; cursor: pointer; transition: background 0.2s; } -->
+        <!-- .btn-primary { background-color: #007bff; color: #fff; } -->
+        <!-- .btn-primary:hover { background-color: #0056b3; } -->
+        <!-- .btn-secondary { background-color: #6c757d; color: #fff; } -->
+        <!-- .btn-secondary:hover { background-color: #545b62; } -->
+        <!-- /* Плавное исчезновение индикатора сохранения через htmx-классы */ -->
+        <!-- .save-badge { font-size: 0.8rem; color: #28a745; background: #d4edda; border: 1px solid #c3e6cb; padding: 2px 8px; border-radius: 4px; font-weight: bold; animation: fadeIn 0.3s ease; } -->
+        <!-- @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } } -->
+    <!-- </style> -->
+<!-- </head> -->
+<!-- <body> -->
+
+<div class="container">
+    <h2>⚙️ Конструктор главных страниц (Управление виджетами)</h2>
+    <p style="color: #666; margin-bottom: 25px;">Отметьте галочками роли сотрудников, у которых данный информационный блок должен отображаться на главном дашборде. Настройки сохраняются автоматически при клике.</p>
+
+    {% for widget in widgets %}
+	<div class="widget-block" id="block-{{ widget.widget_key }}">
+		<div class="widget-header">
+			<span class="widget-title">🧩 {{ widget.title }}</span>
+			<div id="status-{{ widget.widget_key }}"></div>
+			<span class="widget-key">{{ widget.widget_key }}</span>
+			<input type="hidden" name="widget_key" value="{{ widget.widget_key }}">
+		</div>
+		
+		<div class="roles-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));">
+			{% for role in all_roles %}
+			<div class="p-2 border rounded bg-white d-flex flex-column gap-1">
+				<span class="fw-bold small text-secondary font-monospace">{{ role }}</span>
+				
+				<!-- При выборе зоны HTMX мгновенно отправляет изменения в СУБД -->
+				<select name="placement_{{ role }}" 
+						class="form-select form-select-sm"
+						hx-post="/dashboard/save-widget-permissions"
+						hx-include="#block-{{ widget.widget_key }} input, #block-{{ widget.widget_key }} select"
+						hx-target="#status-{{ widget.widget_key }}">
+					<option value="none" {% if role not in widget.placement %}selected{% endif %}>🚫 Скрыть блок на экране</option>
+					<option value="zone-analytics" {% if widget.placement.get(role) == 'zone-analytics' %}selected{% endif %}>📊 Зона А: Верхняя Аналитика</option>
+					<option value="zone-operations" {% if widget.placement.get(role) == 'zone-operations' %}selected{% endif %}>⚙️ Зона Б: Операционный журнал</option>
+					<option value="zone-forms" {% if widget.placement.get(role) == 'zone-forms' %}selected{% endif %}>📝 Зона В: Канцелярия и Формы</option>
+					<option value="zone-sidebar" {% if widget.placement.get(role) == 'zone-sidebar' %}selected{% endif %}>📋 Зона Г: Боковая панель</option>
+				</select>
+			</div>
+			{% endfor %}
+		</div>
+	</div>
+	{% endfor %}
+
+    <div class="actions">
+        <a href="/dashboard" class="btn btn-secondary">← В Центр Задач</a>
+        <button type="button" class="btn btn-primary" onclick="window.location.href='/dashboard'">💾 Завершить настройку</button>
+    </div>
+</div>
+
+{% endblock %}

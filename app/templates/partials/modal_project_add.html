@@ -6,7 +6,7 @@
         </h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
-    <form hx-post="/pto/projects/create" hx-swap="none">
+    <form hx-post="/pto/projects/create" hx-target="#projects-list" hx-swap="beforeend">
         <div class="modal-body p-4">
             <!-- Основные данные -->
             <div class="mb-3">

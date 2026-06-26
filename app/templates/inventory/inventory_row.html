@@ -1,0 +1,13 @@
+<tr id="session-row-{{ session.id }}" class="fade-in" style="background-color: #fff9db; transition: background-color 1s ease;">
+    <td class="fw-bold">№ {{ session.id }}</td>
+    <td class="fw-bold text-primary">«{{ session.warehouse.name if session.warehouse else 'Склад ID ' ~ session.warehouse_id }}»</td>
+    <td class="text-secondary">Только что</td>
+    <td>
+        <span class="badge bg-warning text-dark border border-warning-subtle rounded-pill px-2 py-1">В процессе (Блок)</span>
+    </td>
+    <td class="text-end">
+        <a href="/inventory/{{ session.id }}/sheet" class="btn btn-sm btn-primary px-3">
+            <i class="bi bi-pencil-square me-1"></i>Внести факт
+        </a>
+    </td>
+</tr>

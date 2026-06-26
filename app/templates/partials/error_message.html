@@ -1,6 +1,30 @@
-<div class="alert alert-danger d-flex align-items-center mb-3 shadow-sm border-0" role="alert">
-    <i class="bi bi-exclamation-triangle-fill me-2"></i>
-    <div>
-        <strong>Внимание:</strong> {{ message }}
+<div class="alert {% if alert_type %}{{ alert_type }}{% else %}alert-danger{% endif %} d-flex flex-column gap-2 mb-3 shadow-sm border-0 animated fadeIn" role="alert">
+    
+    <!-- Верхняя информационная часть -->
+    <div class="d-flex align-items-center w-100">
+        <i class="bi {% if alert_type == 'alert-warning' %}bi-exclamation-triangle-fill text-warning{% else %}bi-exclamation-octagon-fill text-danger{% endif %} fs-5 me-2"></i>
+        <div>
+            <strong class="d-block {% if alert_type == 'alert-warning' %}text-warning-emphasis{% else %}text-danger-emphasis{% endif %} small" style="font-size: 0.85rem;">
+                {% if alert_title %}{{ alert_title }}{% else %}Внимание{% endif %}:
+            </strong>
+            <span class="text-dark small d-block" style="font-size: 0.8rem; font-weight: 500;">{{ message }}</span>
+        </div>
+        
+        <!-- Кнопка закрытия ошибки -->
+        <button type="button" class="btn-close ms-auto small" style="font-size: 0.75rem;" onclick="this.parentElement.parentElement.remove()"></button>
     </div>
+
+    <!-- ИСПРАВЛЕНО: Интерактивная зона. Если склад в архиве, выводим предложение восстановления -->
+    {% if archive_id %}
+    <div class="border-top pt-2 mt-1 w-100 d-flex justify-content-between align-items-center">
+        <span class="text-muted small" style="font-size: 0.75rem;">Хотите восстановить этот объект и вернуть его в списки учета?</span>
+        <button type="button" 
+                class="btn btn-xs btn-warning fw-bold px-3 d-inline-flex align-items-center shadow-sm"
+                hx-post="/warehouses/restore/{{ archive_id }}"
+                hx-target="#materials-grid">
+            <i class="bi bi-arrow-counterclockwise me-1"></i> Восстановить склад
+        </button>
+    </div>
+    {% endif %}
+
 </div>
