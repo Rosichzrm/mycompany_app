@@ -1,0 +1,9 @@
+app/
+├── models/chat/messages.py              # Модель таблицы сообщений в PostgreSQL
+├── repositories/chat/messages.py        # Репозиторий для сохранения истории чата
+├── services/chat/messenger.py           # Сервис бизнес-логики валидации вложений и маршрутизации сообщений чата
+├── routes/chat/messenger.py             # WebSocket-роутер и диспетчер соединений
+└── templates/chat/
+    ├── chat_page.html                   # Главный полноэкранный интерфейс чата
+    └── partials/
+        └── chat_message_bubble.html     # Частичный шаблон пузыря сообщения

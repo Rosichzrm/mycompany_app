@@ -1,0 +1,115 @@
+app/
+├── models/
+│   ├── ...
+│   ├── workflow.py         <-- СДЕЛАНО: Шаблоны маршрутов (Конструктор для Админа)
+│   ├── document.py         <-- СДЕЛАНО: Модель карточки документа, Модель файлов
+│   ├── attachment.py       <-- НОВОЕ: Единая привязка файлов к СЭД / ERP
+│   └── audit.py            <-- ОТЛИЧНО: AuditLog у вас уже есть, это супер!
+│
+├── repositories/
+│   ├── ...
+│   └── document.py         <-- СДЕЛАНО: Специфичные тяжелые SQL-запросы для СЭД
+│
+├── services/
+│   ├── ...
+│   ├── document_workflow.py <-- СДЕЛАНО: Движок согласования (State Machine)
+│   ├── file_storage.py     <-- Расширить: теперь обслуживает и проекты, и документы
+│   └── notification.py     <-- НОВОЕ: Отправка событий (в СЭД критично уведомлять о новой задаче)
+│
+├── routes/
+│   ├── ...
+│   └── documents.py        <-- СДЕЛАНО: Эндпоинты /api/v1/documents (создать, согласовать, отклонить)
+│
+└── templates/
+    └── partials/
+        ├── ...
+        ├── document_flow.html  <-- НОВОЕ: HTMX-компонент отображения карты согласования (кто утвердил, кто думает)
+        └── document_actions.html <-- НОВОЕ: Динамические кнопки (Согласовать/Отклонить) на базе прав роли (Мы сделали modal_document_reject_reason)
+
+01/07/2026
+Пишем сервис уведомлений и подключаем audit_logs, так же нужно внести ряд корректировок:
++ 1. Нужно сделать так что бы правила шаблона маршрута можно было изменять и удалять.
+2. Пока задача не закрыта карту согласования должны видеть все участники согласно шаблону маршрута документа
++ 3. В окне подготовки документа на отправку должны выбираться только те документы для которых назначен шаблон маршрута документов
++ 4. Сделать чтобы пункт меню "Входящие/Таск-центр" сайдбара показывал количество открытых задач пользователя
++ 5. Если пользователь нажал "Согласовано" в карточке прохождения сразу должна появиться галочка, если отклонил то в карточке прохождения должен появиться крестик
++ 6. В карте прохождения должно указываться ФИО пользователя который согласовал и или отклонил документ
++ 7. При отклонении документа или прохождении всего маршрута Задача всегда должна вернуться к Автору документа
++ 8. И в карточке задачи должен быть указан ФИО Автора задачи
+9. Должна быть перезагрузка связи с пользователем в get_workflow_steps
+
+
+
+
+
+"Ни чего не менял пока в файлах, хочу показать тебе файлы которые у меня есть
+app\repositories\workflow.py этот файл у меня уже есть. Будет 2-ве части
+Часть 1-я
+from sqlalchemy import select, update, delete
+from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Tuple, List, Optional, Sequence
+from app.models.workflow import RouteTemplate, RouteStepTemplate
+from app.models.company import UserRole
+
+class WorkflowRepository:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def get_all_templates(self) -> List[RouteTemplate]:
+        """Извлекает все зарегистрированные шаблоны маршрутов СЭД."""
+        # СТРОГИЙ ФИКС: Убрали db.begin()
+        stmt = select(RouteTemplate).order_by(RouteTemplate.created_at.desc())
+        res = await self.db.scalars(stmt)
+        return list(res.all())
+
+    async def create_template_with_steps(
+        self, 
+        name: str, 
+        doc_type: str, 
+        roles: List[str]
+    ) -> List[RouteTemplate]:
+        """
+        БИЗНЕС-ЛОГИКА ШАБЛОНИЗАЦИИ:
+        Создает заголовок маршрута и упаковывает цепочку шагов в рамках одной транзакции.
+        """
+        # 1. Создаем головную запись правила
+        new_template = RouteTemplate(name=name, document_type=doc_type, is_active=True)
+        self.db.add(new_template)
+        await self.db.flush() # Получаем сгенерированный PostgreSQL ID без фиксации транзакции
+
+        # 2. Итерируемся по массиву ролей, формируя строгую последовательность этапов
+        for idx, role_val in enumerate(roles):
+            if not role_val:
+                continue
+            step = RouteStepTemplate(
+                template_id=new_template.id,
+                step_order=idx + 1, # Порядковый номер (Этап 1, Этап 2...)
+                assigned_role=UserRole(role_val),
+                step_type="SIGN"
+            )
+            self.db.add(step)
+            
+        await self.db.commit()
+        
+        # 3. Возвращаем свежий список для мгновенного обновления интерфейса через HTMX
+        return await self.get_all_templates()
+        
+    async def update_template(self, template_id: int, name: str, doc_type: str) -> None:
+        """Обновляет заголовок шаблона маршрута."""
+        stmt = (
+            update(RouteTemplate)
+            .where(RouteTemplate.id == template_id)
+            .values(name=name, document_type=doc_type)
+        )
+        await self.db.execute(stmt)
+        await self.db.commit()
+
+    async def delete_template(self, template_id: int) -> List[RouteTemplate]:
+        """Удаляет шаблон и каскадно очищает его шаги."""
+        stmt = delete(RouteTemplate).where(RouteTemplate.id == template_id)
+        await self.db.execute(stmt)
+        await self.db.flush()
+        await self.db.commit()
+        
+        # Вызываем обновленный метод чтения (который работает на scalars)
+        return await self.get_all_templates()"

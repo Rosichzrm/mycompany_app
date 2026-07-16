@@ -1,0 +1,98 @@
+<!-- app/templates/system/projects_list.html -->
+{% extends "base.html" %}
+
+<!-- ФИКС: Подключили глобальный in-memory брендинг компании -->
+{% block title %}Реестр объектов ПТО | {{ global_branding().title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3" id="projects-list-container">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div class="d-flex align-items-center">
+            <div class="bg-primary bg-opacity-10 p-2 rounded-3 me-3 text-primary">
+                <i class="bi bi-journal-check fs-4"></i>
+            </div>
+            <div>
+                <h2 class="m-0 fw-bold text-dark">Строительные объекты и проекты</h2>
+                <small class="text-muted">Реестр нарядов ПТО, исполнительная документация Диадок и календарные графики СМР.</small>
+            </div>
+        </div>
+
+        <!-- Проверка прав по системному свойству .name объекта Enum -->
+        {% if current_user.role.name in ['SUPER_ADMIN', 'CHIEF_ENGINEER', 'PTO_HEAD'] %}
+        <!-- ФИКС: Добавлены дата-атрибуты Bootstrap 5 для принудительного всплытия окна на клиенте -->
+        <button class="btn btn-primary fw-semibold px-3 shadow-2xs"
+                data-bs-toggle="modal"
+                data-bs-target="#modals-here"
+                hx-get="/pto/projects/new-modal"
+                hx-target="#modal-content"
+                hx-swap="innerHTML">
+            <i class="bi bi-plus-lg me-1"></i> Инициализировать объект
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- Список карточек проектов ПТО -->
+    <div class="row g-4" id="projects-list">
+        {% for project in projects %}
+        <div class="col-md-6 col-xl-4 animate-fade-in">
+            <div class="card h-100 glass-card border-0 p-3 bg-white shadow-sm rounded-3 d-flex flex-column">
+                <div class="card-body p-2 d-flex flex-column h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+                        <!-- ФИКС XSS: Безопасное экранирование имени объекта подряда -->
+                        <h5 class="card-title fw-bold text-dark mb-0 fs-6 text-truncate-2" style="line-height: 1.3; max-width: 75%;">
+                            <a href="/pto/projects/{{ project.id }}" class="text-decoration-none text-dark hover-primary">{{ project.name | e }}</a>
+                        </h5>
+                        
+                        <!-- 
+                          СТРОГИЙ ФИКС СТАТУСА: Сравниваем состояние с валидным именем свойства Enum .name == 'ACTIVE'.
+                          Это страхует отображение от багов сырого текстового сопоставления v2.0!
+                        -->
+                        {% if project.status and project.status.name == 'ACTIVE' %}
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle font-monospace" style="font-size: 0.65rem;">В РАБОТЕ</span>
+                        {% else %}
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary-subtle font-monospace" style="font-size: 0.65rem;">СДАН / АРХИВ</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Адрес строительной площадки -->
+                    <p class="text-muted small mb-3 text-truncate font-monospace" style="font-size: 0.75rem;">
+                        <i class="bi bi-geo-alt-fill me-1 text-danger"></i> {{ project.address | e if project.address else 'Строительный адрес не указан' }}
+                    </p>
+
+                    <!-- Техническое описание проекта ПТО -->
+                    <p class="card-text text-secondary small flex-grow-1 text-truncate-3" style="line-height: 1.4;">
+                        {{ project.description | e if project.description else 'Краткое инженерное описание объекта отсутствует...' }}
+                    </p>
+
+                    <hr class="text-muted opacity-25 my-3">
+
+                    <div class="d-flex justify-content-between align-items-center mt-auto font-monospace small" style="font-size: 0.75rem;">
+                        <span class="text-secondary">
+                            <i class="bi bi-list-task me-1 text-primary"></i> Нарядов СМР: <strong class="text-dark">{{ project.tasks | length if project.tasks else 0 }}</strong>
+                        </span>
+                        {% if project.deadline %}
+                        <!-- Сравнение дат приведено к единому типу timezone-aware datetime посредством get_now() -->
+                        <span class="text-nowrap p-1 px-2 rounded-2 {% if project.deadline < get_now().date() and project.status.name == 'ACTIVE' %}bg-danger bg-opacity-10 text-danger fw-bold animate-pulse{% else %}bg-light text-muted border{% endif %}">
+                            <i class="bi bi-calendar-event me-1"></i> Сдача: {{ project.deadline.strftime('%d.%m.%Y') }}
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Кнопка перехода к Канбан-доске оперативного управления нарядами этого проекта -->
+                    <a href="/pto/tasks/{{ task_id }}/move" class="btn btn-sm btn-outline-primary w-100 mt-3 fw-semibold py-2 rounded-2 shadow-3xs">
+                        Открыть Канбан задач объекта <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- Заглушка, если список строительных объектов полностью пуст -->
+        <div class="col-12 text-center py-5 text-muted bg-white border border-dashed rounded-3 animate-fade-in m-2">
+            <i class="bi bi-folder-x d-block mb-2 opacity-50 text-secondary" style="font-size: 3rem;"></i>
+            <span class="small fw-semibold d-block text-dark mb-1">Реестр объектов строительства пуст</span>
+            <span class="small text-muted font-monospace">В СУБД пока не заведено ни одного активного строительного контракта.</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+<!-- app/templates/admin/partials/dept_list.html -->
+<div id="dept-management-area" class="animate-fade-in">
+    <!-- Блок динамических уведомлений (Успех / Ошибка) -->
+    <div id="dept-message">
+        {% if error %}
+        <div class="alert alert-danger alert-dismissible fade show p-2 small d-flex align-items-center justify-content-between rounded-2">
+            <span><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error | e }}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+        </div>
+        {% endif %}
+        {% if success %}
+        <div class="alert alert-success alert-dismissible fade show p-2 small d-flex align-items-center justify-content-between rounded-2">
+            <span><i class="bi bi-check-circle-fill me-2"></i>{{ success | e }}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 
+      ФИКС ФОРМЫ: hx-on::after-request автоматически очистит инпуты 
+      только в случае успешного ответа сервера (HTTP 200), сохраняя текст при ошибках!
+    -->
+    <form hx-post="/admin/departments/create" 
+          hx-target="#dept-management-area" 
+          hx-swap="outerHTML" 
+          hx-on::after-request="if(event.detail.successful) this.reset()"
+          class="row g-2 mb-4 align-items-center">
+        <div class="col-12 col-md-3">
+            <input type="text" name="name" class="form-control form-control-sm border-secondary-subtle" placeholder="Название отдела (например: ОМТС)" required>
+        </div>
+        <div class="col-12 col-md-5">
+            <input type="text" name="description" class="form-control form-control-sm border-secondary-subtle" placeholder="Краткое описание / Сфера ответственности">
+        </div>
+        <div class="col-12 col-md-2">
+            <button type="submit" class="btn btn-sm btn-success w-100 fw-semibold">
+                <i class="bi bi-plus-lg me-1"></i>Добавить
+            </button>
+        </div>
+    </form>
+
+    <!-- Таблица структуры подразделений -->
+    <div class="table-responsive rounded-3 border">
+        <table class="table table-hover align-middle small m-0">
+            <thead class="table-light text-secondary font-monospace" style="font-size: 0.85rem;">
+                <tr>
+                    <th style="width: 10%;" class="ps-3 py-2">ID</th>
+                    <th style="width: 30%;" class="py-2">Название отдела</th>
+                    <th style="width: 60%;" class="py-2">Описание подразделения</th>
+                </tr>
+            </thead>
+            <tbody class="font-monospace text-dark">
+                {% for dept in departments %}
+                <tr>
+                    <td class="text-secondary ps-3">#{{ dept.id }}</td>
+                    <!-- ФИКС XSS: Добавлено безопасное экранирование |e -->
+                    <td><strong>{{ dept.name | e }}</strong></td>
+                    <td class="text-secondary">{{ dept.description | e if dept.description else '—' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="text-center text-muted py-4 small border-0 bg-light bg-opacity-25">
+                        <i class="bi bi-diagram-3 d-block fs-3 text-secondary mb-2"></i>
+                        Список подразделений компании пуст. Заведите первый отдел через форму выше.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

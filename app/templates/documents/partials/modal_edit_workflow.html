@@ -1,0 +1,117 @@
+<!-- app/templates/documents/partials/modal_edit_workflow.html -->
+
+<!-- 
+  ФИКС КАРКАСА: Удалены лишние инлайн-стили фона и вложенные modal-dialog.
+  Разметка теперь бесшовно внедряется внутрь сквозного контейнера #modals-here из base.html.
+-->
+<div class="modal-header bg-dark text-white py-2 border-0 rounded-top-3">
+    <h5 class="modal-title fw-bold fs-6">
+        <i class="bi bi-sliders2 me-2"></i>Редактирование цепочки согласования СЭД
+    </h5>
+    <!-- Для плавного закрытия окна задействуем нативный триггер closeModal из sed-workflow.js -->
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+</div>
+
+<!-- Форма пакетного обновления цепочки маршрута в PostgreSQL -->
+<form hx-post="/workflow/update/{{ template.id }}"
+      hx-target="#templates-table-container"
+      hx-swap="innerHTML"
+      hx-on::after-request="
+        if(event.detail.successful) {
+            document.body.dispatchEvent(new CustomEvent('closeModal'));
+        }
+      ">
+
+    <div class="modal-body py-3 bg-white">
+        <div class="row g-2 mb-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Название правила (Шаблона):</label>
+                <input type="text" name="template_name" value="{{ template.name }}" required class="form-control form-control-sm fw-bold border-secondary-subtle">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Тип документа ERP:</label>
+                <select name="doc_type" class="form-select form-select-sm border-secondary-subtle" required>
+                    <!-- СТРОГИЙ ФИКС JINJA2: Перевели чтение свойства на актуальное поле модели doc_type -->
+                    <option value="inventory_act" {% if template.doc_type == 'inventory_act' %}selected{% endif %}>Регламент: Акт инвентаризации ТМЦ</option>
+                    <option value="warehouse_liquidation" {% if template.doc_type == 'warehouse_liquidation' %}selected{% endif %}>Регламент: Заявка на удаление (Склад)</option>
+                    <option value="leave_request" {% if template.doc_type == 'leave_request' %}selected{% endif %}>Регламент: Кадровое заявление сотрудника</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- ДИНАМИЧЕСКИЙ КОНСТРУКТОР ЭТАПОВ (КЛИЕНТСКИЙ КЛОНЕР) -->
+        <div class="border-top pt-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label small fw-bold text-primary mb-0">Последовательность этапов маршрута:</label>
+
+                <!-- Кнопка мгновенного клонирования строки шаблона из тега <template> -->
+                <button type="button" 
+                        class="btn btn-xs btn-outline-primary fw-bold py-1 px-2.5 rounded-2"
+                        onclick="
+                            const container = document.getElementById('edit-modal-steps-list');
+                            const index = container.querySelectorAll('.row-step').length + 1;
+                            const tpl = document.getElementById('new-step-row-template');
+                            const clone = tpl.content.cloneNode(true);
+                            
+                            clone.querySelector('.step-number').textContent = `Шаг ${index}`;
+                            if(container.querySelector('.italic-placeholder')) { container.innerHTML = ''; }
+                            container.appendChild(clone);
+                        ">
+                    <i class="bi bi-plus-lg me-1"></i> Добавить этап в цепочку
+                </button>
+            </div>
+			<!-- Контейнер строк текущих этапов -->
+            <div id="edit-modal-steps-list" class="d-flex flex-column gap-2 p-2 bg-light rounded border border-light-subtle" style="max-height: 300px; overflow-y: auto;">
+                {% if current_steps %}
+                    {% for step in current_steps %}
+                    <div class="d-flex align-items-center gap-2 bg-white p-2 rounded shadow-3xs border border-light-subtle row-step">
+                        <span class="badge bg-secondary font-monospace step-number" style="font-size: 0.8rem;">Шаг {{ loop.index }}</span>
+                        
+                        <select name="assigned_role" class="form-select form-select-sm border-secondary-subtle" {{ 'disabled' if not current_user.role.name == 'SUPER_ADMIN' }} required>
+                            {% for role_val in roles %}
+                                <!-- СТРОГИЙ ФИКС: Очищаем префиксы и сопоставляем строковые значения ролей -->
+                                <option value="{{ role_val }}" {% if step.assigned_role == role_val or step.assigned_role.name == role_val %}selected{% endif %}>{{ role_val | e }}</option>
+                            {% endfor %}
+                        </select>
+                        
+                        <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" onclick="this.closest('.row-step').remove();">
+                            <i class="bi bi-trash3-fill fs-5"></i>
+                        </button>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <!-- Уникальный класс-заглушка для автоочистки при добавлении первого шага -->
+                    <div class="text-center p-3 text-muted small italic-placeholder">
+                        <i class="bi bi-diagram-2 me-1"></i> Цепочка пуста. Добавьте первый этап кнопкой выше.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-footer bg-light py-2 border-0 rounded-bottom-3 justify-content-end gap-2">
+        <!-- Кнопка отмены использует нативный Bootstrap-атрибут dismiss вместо тяжелых инлайн-скриптов -->
+        <button type="button" class="btn btn-sm btn-secondary fw-semibold px-3" data-bs-dismiss="modal">Отмена</button>
+        <button type="submit" class="btn btn-sm btn-dark fw-bold px-3 shadow-2xs">
+            <i class="bi bi-check-all me-1"></i> Пересобрать и применить цепочку
+        </button>
+    </div>
+</form>
+
+<!-- ========================================================================= -->
+<!-- ИЗОЛИРОВАННЫЙ КЛИЕНТСКИЙ ШАБЛОН ДЛЯ ДИНАМИЧЕСКИХ СТРОК (TEMPLATE)           -->
+<!-- ========================================================================= -->
+<template id="new-step-row-template">
+    <div class="d-flex align-items-center gap-2 bg-white p-2 rounded shadow-3xs border border-light-subtle row-step animate-fade-in">
+        <span class="badge bg-secondary font-monospace step-number" style="font-size: 0.8rem;">Шаг X</span>
+        <select name="assigned_role" class="form-select form-select-sm border-secondary-subtle" required>
+            <option value="" disabled selected>-- Выберите роль --</option>
+            {% for role_val in roles %}
+                <option value="{{ role_val }}">{{ role_val | e }}</option>
+            {% endfor %}
+        </select>
+        <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" onclick="this.closest('.row-step').remove();">
+            <i class="bi bi-trash3-fill fs-5"></i>
+        </button>
+    </div>
+</template>

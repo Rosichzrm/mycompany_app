@@ -1,0 +1,26 @@
+/* htmx-vendor.css — глобальные классы для управления поведением индикаторов загрузки и спиннеров HTMX. */
+/* static/css/htmx-vendor.css */
+
+/* ИНДИКАТОРЫ ЗАГРУЗКИ HTMX */
+.htmx-indicator {
+    display: none;
+}
+
+.htmx-request .htmx-indicator {
+    display: inline-block;
+}
+
+.htmx-request.htmx-indicator {
+    display: inline-block;
+}
+
+/* БЛОКИРОВКА ЭЛЕМЕНТОВ ПРИ АКТИВНОМ КЛИКЕ */
+.htmx-request.btn {
+    pointer-events: none;
+    opacity: 0.8;
+}
+
+/* АСИНХРОННЫЙ КОНТЕЙНЕР ОШИБОК */
+#transfer-error {
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}

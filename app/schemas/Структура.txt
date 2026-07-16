@@ -1,0 +1,17 @@
+app/
+└── schemas/
+    ├── __init__.py               # Главный файл сборки (перенаправляет импорты)
+    │
+    ├── auth_hr/                  # Модуль: Кадры, профили и пользователи
+    │   ├── __init__.py
+    │   ├── user.py               # UserCreate, UserOut
+    │   └── employee.py           # EmployeeProfileResponse, InventorySessionShort
+    │
+    ├── storage/                  # Модуль: Склад и материальный учет
+    │   ├── __init__.py
+    │   ├── material.py           # MaterialBase, MaterialCreate, MaterialOut
+    │   └── inventory.py          # InventoryItemResponse, InventorySessionResponse...
+    │
+    └── system/                   # Модуль: Виджеты и аналитика панели
+        ├── __init__.py
+        └── dashboard.py          # WidgetResponse, DashboardConfigResponse...

@@ -1,0 +1,33 @@
+<!-- app/templates/dashboard/partials/monthly_report.html -->
+<!-- ВИДЖЕТ 2: Оборотно-сальдовая ведомость -->
+{% if widget_status and widget_status.get("monthly_report_block") %}
+<!-- 
+  ФИКС: Добавлены класс widget-block, уникальный ID по роли и атрибут data-search 
+  для мгновенной фильтрации в панели управления администратора!
+-->
+<div class="card border-0 shadow-sm p-4 bg-white rounded-3 mb-4 widget-block"
+     id="block-{{ current_user.role.value }}-monthly_report_block"
+     data-search="аналитика оборотно сальдовая ведомость осв отчет тмц выгрузка excel бухгалтерия бухгалтер">
+    
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="badge bg-primary bg-opacity-10 text-primary font-monospace text-uppercase mb-2" style="font-size: 0.7rem;">
+                Аналитика
+            </span>
+            <h5 class="fw-bold text-dark mb-1">Оборотно-сальдовая ведомость ТМЦ</h5>
+            <p class="text-muted small m-0">Сводные аналитические данные по движению и ретроспективным остаткам номенклатурных позиций за текущий период.</p>
+        </div>
+        <i class="bi bi-graph-up-arrow text-primary fs-3"></i>
+    </div>
+    <div class="pt-2 border-top border-light d-flex justify-content-end">
+        <!-- 
+          СТРОГИЙ ФИКС: Ссылка перенаправлена на наш новый аналитический роутер /reports/monthly-stock.
+          С помощью get_now() мы динамически подставляем текущий год и месяц (2026), исключая ошибки пустых данных!
+        -->
+        <a href="/reports/monthly-stock?year={{ get_now().year }}&month={{ get_now().month }}" 
+           class="btn btn-sm btn-outline-primary px-4 fw-bold d-inline-flex align-items-center">
+            <i class="bi bi-file-earmark-excel me-2"></i> Сформировать ОСВ за текущий месяц
+        </a>
+    </div>
+</div>
+{% endif %}

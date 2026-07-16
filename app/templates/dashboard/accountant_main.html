@@ -1,15 +1,19 @@
+<!-- app/templates/dashboard/accountant_main.html -->
 {% extends "base.html" %}
 
-{% block title %}Главная | Рабочее место Бухгалтера{% endblock %}
+<!-- ФИКС: Интегрировали in-memory кэш брендинга в тег title страницы -->
+{% block title %}Рабочее место Бухгалтера | {{ global_branding().title }}{% endblock %}
 
 {% block content %}
 <div class="mb-4">
-    <h2 class="fw-bold text-dark m-0"><i class="bi bi-calculator-fill text-success me-2"></i>Рабочий стол Бухгалтерии ТМЦ</h2>
-    <p class="text-muted small">Финансовый акцепт документов и согласование списаний</p>
+    <h2 class="fw-bold text-dark m-0">
+        <i class="bi bi-calculator-fill text-success me-2"></i>Рабочий стол Бухгалтерии ТМЦ
+    </h2>
+    <p class="text-muted small m-0">Финансовый акцепт первичных документов, проведение проводок и согласование списаний ТМЦ.</p>
 </div>
 
-<!-- БЛОК: ПОЛЕ ЗАДАЧ НА ИСПОЛНЕНИЕ -->
-<div class="row">
+<!-- БЛОК: ПОЛЕ ЗАДАЧ НА ИСПОЛНЕНИЕ (Таск-центр) -->
+<div class="row g-4 mb-4">
     <div class="col-xl-8 col-12">
         <div class="card border-0 shadow-sm p-4 bg-white rounded-3">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -19,37 +23,45 @@
                 <span class="badge bg-danger bg-opacity-10 text-danger font-monospace">Требует акцепта</span>
             </div>
 
-            <div class="d-flex flex-column gap-3" id="accountant-task-field">
+            <!-- Идентификатор для асинхронного обновления (HTMX-полинг использует этот контейнер) -->
+            <div class="d-flex flex-column gap-3" id="pending-requests-container">
                 {% for task in tasks %}
-                	{% include "partials/task_card.html" %}
+                    <!-- ФИКС: Перенаправлен путь к частичному шаблону карточки задачи -->
+                    {% include "admin/partials/task_card.html" %}
                 {% else %}
-                <div class="text-center text-muted py-5 border border-dashed rounded-3">
+                <div class="text-center text-muted py-5 border border-dashed rounded-3 bg-light bg-opacity-25">
                     <i class="bi bi-check2-all text-success d-block mb-2" style="font-size: 2.5rem;"></i>
-                    <span class="small fw-semibold text-success">Все первичные документы согласованы и проведены в балансе.</span>
+                    <span class="small fw-semibold text-success">Все первичные документы согласованы и проведены в балансе предприятия.</span>
                 </div>
                 {% endfor %}
             </div>
         </div>
     </div>
 
-    <!-- Боковая панель быстрых отчетов для бухгалтера -->
-    <div class="col-xl-4 col-12 mt-4 mt-xl-0">
+    <!-- Боковая панель быстрых регламентированных отчетов для бухгалтера -->
+    <div class="col-xl-4 col-12">
         {% if show_report_block %}
-        <div class="card border-0 shadow-sm p-4 bg-success bg-opacity-5 h-100 border-start border-success border-3">
+        <div class="card border-0 shadow-sm p-4 bg-success bg-opacity-5 h-100 border-start border-success border-3 rounded-3">
             <h6 class="fw-bold text-dark mb-3">
                 <i class="bi bi-file-earmark-excel text-success me-1"></i>Бухгалтерская отчетность
             </h6>
-            {% include "partials/monthly_report_widget.html" %}
+            <!-- ФИКС: Путь к виджету генерации ОСВ отчетов (Pandas выгрузка) -->
+            {% include "admin/partials/monthly_report_widget.html" %}
         </div>
         {% else %}
-        <!-- Если отчет отключен, можно вывести заглушку или другой блок, например контакты техподдержки -->
-        <div class="card border-0 shadow-sm p-4 bg-light h-100 text-center justify-content-center border-dashed">
+        <!-- Если блок аналитики отключен администратором в координатной матрице виджетов -->
+        <div class="card border-0 shadow-sm p-4 bg-light h-100 text-center justify-content-center border-dashed rounded-3">
             <i class="bi bi-lock text-secondary mb-2" style="font-size: 1.5rem;"></i>
-            <span class="small text-muted">Дополнительные модули отчетности не назначены администратором.</span>
+            <span class="small text-muted">Дополнительные модули регламентированной отчетности не назначены администратором.</span>
         </div>
         {% endif %}
     </div>
-	<!-- Единственная строчка для вывода всех разрешенных виджетов сотрудника -->
-	{% include "dashboard/widgets/widgets_orchestrator.html" %}
+</div>
+
+<div class="row g-4">
+    <div class="col-12">
+        <!-- ФИКС: Скорректирован путь к общему оркестратору динамической сетки виджетов -->
+        {% include "admin/partials/widgets_orchestrator.html" %}
+    </div>
 </div>
 {% endblock %}

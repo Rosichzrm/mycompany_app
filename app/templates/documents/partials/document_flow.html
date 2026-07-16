@@ -1,0 +1,107 @@
+<!-- app/templates/documents/partials/document_flow.html -->
+<div class="card bg-light border-0 shadow-sm mt-3 animate-fade-in rounded-3">
+    <div class="card-body p-3">
+        <h6 class="fw-bold text-secondary mb-3 small text-uppercase" style="letter-spacing: 0.5px;">
+            <i class="bi bi-diagram-3-fill me-1 text-primary"></i> Карта прохождения документа
+        </h6>
+        
+        <!-- Контейнер таймлайна с серой линией слева -->
+        <!-- ФИКС: Класс border-gray-200 заменен на валидный border-secondary-subtle -->
+        <div class="position-relative ps-4 border-start border-2 border-secondary-subtle" style="margin-left: 12px;">
+            {% for step in steps %}
+            <div class="mb-4 position-relative">
+                
+                <!-- ЕДИНСТВЕННЫЙ ИГРАЮЩИЙ МАРКЕР СТАТУСА (ИДЕАЛЬНОЕ ЦЕНТРИРОВАНИЕ ПО ЛИНИИ) -->
+                <div class="position-absolute rounded-circle d-flex align-items-center justify-content-center bg-white shadow-sm border"
+                     style="left: -34px; top: 0; width: 26px; height: 26px; z-index: 2;">
+                    {% if step.status.name == 'APPROVED' %}
+                        <i class="bi bi-check-lg text-success fw-bold" style="font-size: 1rem;"></i>
+                    {% elif step.status.name == 'ACTIVE' %}
+                        <!-- Моргающая точка заперта строго в центре белого круга -->
+                        <span class="spinner-grow spinner-grow-sm text-warning" role="status" style="width: 12px; height: 12px; margin: 0 auto;"></span>
+                    {% elif step.status.name == 'REJECTED' %}
+                        <i class="bi bi-x-lg text-danger fw-bold" style="font-size: 0.9rem;"></i>
+                    {% else %}
+                        <i class="bi bi-circle text-muted" style="font-size: 0.75rem;"></i>
+                    {% endif %}
+                </div>
+                
+                <!-- Контент этапа согласования -->
+                <div class="small" style="padding-top: 2px;">
+                    <div class="d-row">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-bold {% if step.status.name == 'ACTIVE' %}text-dark{% else %}text-secondary{% endif %}">
+                                Этап {{ step.step_order }}: Маршрут роли [{{ step.assigned_role.name | e }}]
+                            </span>
+                        </div>
+                        
+                        {% if step.action_by_user %}
+                        <div class="text-dark fw-semibold mt-1" style="font-size: 0.8rem;">
+                            <i class="bi bi-person-badge me-1 text-muted"></i>
+                            Исполнитель: {{ step.action_by_user.last_name | e }} {{ step.action_by_user.first_name | e }}.
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Временные метки вынесения решений СЭД -->
+                    <!-- СТРОГИЙ ФИКС ДАТ: Перевели чтение со старого formatted_date на доменный action_at v2.0 с фильтром -->
+                    {% if step.action_at %}
+                    <div class="text-muted font-monospace mt-1" style="font-size: 0.7rem;">
+                        <i class="bi bi-clock-history me-1"></i> Решение зафиксировано: {{ step.action_at.strftime('%d.%m.%Y %H:%M') }}
+                    </div>
+                    {% else %}
+                    <div class="text-muted font-monospace mt-1" style="font-size: 0.7rem;">
+                        <i class="bi bi-clock-history me-1"></i> Ожидает действия согласующего лица
+                    </div>
+                    {% endif %}
+					<!-- Вывод текстового комментария отказа в СЭД -->
+                    {% if step.comment %}
+                    <div class="alert alert-danger font-monospace py-1 px-2 mt-2 small mb-0 d-inline-block border-danger-subtle bg-opacity-10 text-danger" 
+                         style="font-size: 0.8rem;">
+                        <i class="bi bi-chat-left-text-fill me-1"></i> Причина отказа: "{{ step.comment | e }}"
+                    </div>
+                    {% endif %}
+                </div>
+                
+            </div>
+            {% endfor %}
+        </div>
+        
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- РЕАКТИВНЫЕ OUT-OF-BAND (OOB) ПОДМЕНЫ КОМПОНЕНТОВ НА КЛИЕНТЕ               -->
+<!-- ========================================================================= -->
+
+{% if is_author_review %}
+<!-- Сценарий 1: Маршрут финализирован (SIGNED/REJECTED), выводим автору жёлтую кнопку архива -->
+<div id="document-actions-bar-{{ doc_id }}" hx-swap-oob="true">
+    <div class="d-flex align-items-center gap-2 bg-light p-2 rounded border border-warning-subtle animate-fade-in w-100 shadow-3xs">
+        <small class="text-warning fw-bold text-uppercase" style="font-size: 0.75rem;">
+            <i class="bi bi-archive-fill"></i> Архив:
+        </small>
+        <span class="text-muted small flex-grow-1" style="font-size: 0.8rem;">
+            Маршрут согласования завершен. Задача вернулась к вам.
+        </span>
+        <button class="btn btn-sm btn-warning fw-bold py-1 px-3 text-dark text-nowrap rounded-2"
+                style="font-size: 0.8rem;"
+                hx-delete="/documents/{{ doc_id }}/archive"
+                hx-confirm="Перенести этот документ в архив? Он исчезнет из списка ваших активных задач."
+                hx-target="#document-card-container-{{ doc_id }}"
+                hx-swap="outerHTML">
+            Ознакомлен, в архив
+        </button>
+    </div>
+</div>
+{% elif request.method == 'POST' %}
+<!-- Сценарий 2: Это промежуточный шаг, но по нему ТОЛЬКО ЧТО КЛИКНУЛИ (POST-запрос approve/reject). -->
+<!-- Мгновенно гасим кнопки Бухгалтера или Кладовщика, зафиксировав решение на экране! -->
+<div id="document-actions-bar-{{ doc_id }}" hx-swap-oob="true">
+    <div class="d-flex align-items-center gap-2 bg-light p-2 rounded border border-success-subtle animate-fade-in shadow-3xs">
+        <span class="badge bg-success-subtle text-success border border-success-subtle py-1.5 px-2.5 fw-bold rounded-2">
+            <i class="bi bi-check-all me-1"></i> Решение принято, документ передан дальше
+        </span>
+    </div>
+</div>
+{% endif %}

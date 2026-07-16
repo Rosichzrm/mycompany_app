@@ -1,0 +1,208 @@
+/* components.css — общие UI-компоненты: эффект стекла glass-card, микро-кнопки btn-xs и кастомные скроллбары. */
+/* static/css/components.css */
+
+/* ЭФФЕКТ МАТОBOГО СТЕКЛА (GLASS-CARD) */
+.glass-card {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.4) !important;
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--card-hover-shadow);
+}
+
+/* МИКРО-КНОПКИ ДЛЯ КОМПАКТНЫХ ТАБЛИЦ */
+.btn-xs {
+    padding: 1px 5px;
+    font-size: 0.75rem;
+    border-radius: 4px;
+}
+
+/* ПЛАВНОЕ ПОЯВЛЕНИЕ ДЕЙСТВИЙ ПРИ НАВЕДЕНИИ НА ЯЧЕЙКУ */
+.status-cell:hover .status-view {
+    visibility: hidden;
+}
+
+.status-cell:hover .status-action {
+    display: block !important;
+}
+
+/* ОПТИМИЗИРОВАННЫЕ СКРОЛЛБАРЫ КАРТОЧЕК */
+.card-body::-webkit-scrollbar {
+    width: 4px;
+}
+
+.card-body::-webkit-scrollbar-thumb {
+    background: #dee2e6;
+    border-radius: 10px;
+}
+
+/* ЭФФЕКТ СЖАТИЯ КНОПОК ПРИ НАЖАТИИ */
+.btn:active {
+    transform: scale(0.98);
+    transition: transform 0.1s ease;
+}
+
+.widget-block {
+    background: #fafafa;
+    border: 1px solid #eef0f2;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    width: 100%;               /* ФИКС: Карточка никогда не выйдет за пределы родительской колонки */
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Защита текстовых блоков и спецификаций */
+.text-break, .card-title, .widget-title {
+    word-break: break-word;    /* Принудительно переносит длинные системные ключи по буквам */
+    overflow-wrap: break-word;
+}
+
+/* Тотальная фиксация всех карточек дашборда */
+.card, .glass-card, .widget-block {
+    max-width: 100% !important;
+    box-sizing: border-box;
+}
+
+/* Автоматическое сужение таблиц при нехватке места */
+.table-responsive {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important; /* Внутренний аккуратный скролл ТОЛЬКО для таблицы */
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 0;
+}
+
+.table {
+    width: 100% !important;
+    margin-bottom: 0;
+}
+
+/* Защита от длинных непереносимых системных строк и логинов */
+.text-truncate, .font-monospace, td, th {
+    max-width: 250px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis; /* Превращает вылезающий текст в аккуратное троеточие... */
+}
+
+/* Разрешаем перенос строк только для специальных текстовых описаний */
+.text-wrap, .card-text, p {
+    white-space: normal !important;
+    word-break: break-word !important;
+    max-width: 100% !important;
+}
+
+.card, .glass-card, .widget-block {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow: hidden; /* Защита от вылетания таблиц за края карточки */
+}
+/* ========================================================================= */
+/* РЕАКТИВНЫЙ КОНТУР СТИЛИЗАЦИИ КОРПОРАТИВНОГО ЧАТА                          */
+/* ========================================================================= */
+
+/* СОБСТВЕННЫЕ СООБЩЕНИЯ ТЕКУЩЕГО СОТРУДНИКА */
+.chat-message-bubble-row.is-current-user {
+    justify-content: flex-end !important; /* Принудительно прижимаем свои пузыри вправо */
+}
+
+.chat-message-bubble-row.is-current-user .chat-message-card-body {
+    background-color: #0d6efd !important; /* Красим в синий корпоративный цвет */
+    border-radius: 12px 12px 0 12px !important; /* Скос пузыря для своих реплик */
+    box-shadow: 0 0.25rem 0.75rem rgba(13, 110, 253, 0.15) !important;
+}
+
+/* Перекрашиваем весь вложенный текст и отметки времени внутри своих карточек */
+.chat-message-bubble-row.is-current-user .chat-message-card-body p,
+.chat-message-bubble-row.is-current-user .chat-message-card-body div,
+.chat-message-bubble-row.is-current-user .chat-message-card-body small {
+    color: #ffffff !important;
+    opacity: 0.95;
+}
+
+.chat-message-bubble-row.is-current-user .chat-message-card-body div.text-end {
+    opacity: 0.65 !important; /* Делаем время чуть приглушенным для читаемости */
+}
+
+/* Скрываем личную подпись ФИО и Роли над своим собственным текстом */
+.chat-message-bubble-row.is-current-user .chat-sender-signature {
+    display: none !important;
+}
+
+/* Адаптивная стилизация бокса вложенного файла внутри синего пузыря */
+.chat-message-bubble-row.is-current-user .chat-file-box {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+.chat-message-bubble-row.is-current-user .chat-file-link,
+.chat-message-bubble-row.is-current-user .chat-file-icon {
+    color: #ffffff !important;
+}
+
+.chat-message-bubble-row.is-current-user .btn-primary {
+    background-color: #ffffff !important;
+    color: #0d6efd !important;
+    border: none !important;
+}
+
+/* ФИКС СТРОКИ СВЕРХУ СКРИНШОТА: Разрешаем тексту переноситься и адаптироваться */
+#chat-file-preview-zone {
+    white-space: normal !important;
+    word-break: break-word !important;
+    padding: 10px 15px !important;
+    border-bottom: 1px solid #dee2e6 !important;
+    background-color: #f8f9fa !important;
+}
+
+#chat-selected-file-name {
+    display: inline-block;
+    max-width: 85%;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Пульсация иконки колокольчика для привлечения внимания инженера ПТО */
+.chat-unread-divider-line .animate-pulse {
+    animation: chatBellPulse 1.8s infinite ease-in-out;
+}
+
+@keyframes chatBellPulse {
+    0% { transform: scale(1); opacity: 0.8; }
+    50% { transform: scale(1.2); opacity: 1; text-shadow: 0 0 8px rgba(220, 53, 69, 0.4); }
+    100% { transform: scale(1); opacity: 0.8; }
+}
+
+/* Сочный зеленый цвет для прочитанных СЭД-галочек в мессенджере */
+.text-success-bright {
+    color: #00ff66 !important;
+    text-shadow: 0 0 4px rgba(0, 255, 102, 0.4);
+}
+
+.chat-message-bubble-row.is-current-user .bi-check-all.text-success-bright {
+    color: #00ff66 !important;
+}
+
+/* По умолчанию скрываем блок галочек на всех входящих сообщениях коллег */
+.chat-message-bubble-row .chat-status-ticks-zone {
+    display: none !important;
+}
+
+/* 
+  Показываем галочки только внутри синих пузырей текущего вошедшего пользователя!
+  Класс .is-current-user навешивается нативно на клиенте и при первоначальной загрузке.
+*/
+.chat-message-bubble-row.is-current-user .chat-status-ticks-zone {
+    display: inline-block !important;
+}

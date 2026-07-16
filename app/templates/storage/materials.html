@@ -1,0 +1,130 @@
+<!-- app/templates/storage/materials.html -->
+{% extends "base.html" %}
+
+{% block title %}Складской учет материалов | {{ global_branding().title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="m-0 fw-bold text-dark">
+        <i class="bi bi-box-seam text-primary me-2"></i>Складской учет материалов
+    </h2>
+</div>
+
+<!-- Блок интерактивного живого поиска номенклатуры ТМЦ -->
+<div class="mb-4 position-relative">
+    <input type="text" name="search"
+           class="form-control glass-card border p-3 ps-4 shadow-sm font-monospace"
+           placeholder="Начните вводить название номенклатуры, марку, артикул или ГОСТ..."
+           hx-get="/materials/search"
+           hx-trigger="keyup changed delay:400ms"
+           hx-target="#materials-grid"
+           hx-indicator="#search-spinner">
+    
+    <!-- Анимированный спиннер загрузки HTMX -->
+    <div id="search-spinner" class="htmx-indicator position-absolute end-0 top-50 translate-middle-y me-3">
+        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+    </div>
+</div>
+
+<div class="card glass-card mb-4 p-4 border-0 shadow-sm {% if not can_create_material %}opacity-75 bg-light{% endif %}">
+    <!-- Глобальный контейнер для вывода ошибок валидации со стороны бэкенда -->
+    <div id="warehouse-error-container" class="mb-2"></div>
+    
+    <!-- Панель административного управления инфраструктурой складов -->
+    {% if can_manage_warehouses %}
+    <div class="card glass-card mb-3 p-3 border-0 shadow-sm bg-white">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <span class="text-muted small fw-semibold me-2">
+                <i class="bi bi-gear-fill text-secondary"></i> Инфраструктура складов:
+            </span>
+            
+            <!-- Кнопка открытия модального окна создания нового склада -->
+            <button class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center fw-medium"
+                    type="button"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modals-here"
+                    hx-get="/warehouses/new"
+                    hx-target="#modal-content"
+                    hx-swap="innerHTML">
+                <i class="bi bi-plus-lg me-1"></i> Добавить склад
+            </button>
+            
+            <!-- Кнопка открытия списка архивных/законсервированных складов -->
+            <button class="btn btn-sm btn-outline-warning d-inline-flex align-items-center fw-medium"
+                    type="button"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modals-here"
+                    hx-get="/warehouses/archive-list-modal"
+                    hx-target="#modal-content"
+                    hx-swap="innerHTML">
+                <i class="bi bi-archive me-1"></i> Архив складов
+            </button>
+            
+            <!-- 
+              ФИКС ИНТЕРФЕЙСНОЙ ГОНКИ ДАННЫХ:
+              Кнопка ликвидации склада теперь имеет id="btn-request-delete".
+              Наш скрипт из warehouses.js будет автоматически подставлять в неё 
+              актуальный ID склада, выбранный кладовщиком в drop-down списке ниже!
+            -->
+            <button class="btn btn-sm btn-outline-danger d-inline-flex align-items-center fw-medium"
+                    type="button"
+                    id="btn-request-delete"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modals-here"
+                    hx-get="/warehouses/delete-request-modal/{% if warehouses %}{{ warehouses[0].id }}{% endif %}"
+                    hx-target="#modal-content"
+                    hx-swap="innerHTML">
+                <i class="bi bi-file-earmark-lock me-1"></i> Ликвидировать выбранный склад
+            </button>
+        </div>
+    </div>
+    {% endif %}
+	<!-- Форма создания/оприходования карточки ТМЦ -->
+    <form hx-post="/materials/add"
+          hx-target="#materials-grid"
+          hx-swap="innerHTML"
+          hx-on::after-request="if(event.detail.successful) this.reset()"
+          {% if not can_create_material %}style="pointer-events: none;"{% endif %}
+          class="row g-3 align-items-end">
+        
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-secondary">Склад оприходования:</label>
+            <!-- id="warehouse-select" автоматически слушается скриптом из warehouses.js -->
+            <select name="warehouse_id" id="warehouse-select" class="form-select border-secondary-subtle" {% if not can_create_material %}disabled{% endif %} required>
+                {% for wh in warehouses %}
+                <option value="{{ wh.id }}">{{ wh.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold text-secondary">Наименование ТМЦ:</label>
+            <input type="text" name="name" class="form-control border-secondary-subtle" required {% if not can_create_material %}disabled{% endif %}>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-secondary">Ед. изм.:</label>
+            <input type="text" name="unit" class="form-control border-secondary-subtle" required {% if not can_create_material %}disabled{% endif %}>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-secondary">Количество:</label>
+            <input type="number" step="0.01" min="0" name="quantity" class="form-control border-secondary-subtle font-monospace" required {% if not can_create_material %}disabled{% endif %}>
+        </div>
+        
+        <!-- СТРОГИЙ ФИКС: Передаем дефолтный min_stock = 0.0 скрытым инпутом, -->
+        <!-- чтобы защитить бэкенд Pydantic от падения с ошибкой ValidationError (422) -->
+        <input type="hidden" name="min_stock" value="0.0">
+
+        <div class="col-12 mt-3 text-end">
+            {% if can_create_material %}
+            <button type="submit" class="btn btn-primary px-4 fw-semibold">Сохранить номенклатуру</button>
+            {% else %}
+            <button type="button" class="btn btn-secondary px-4" disabled>Режим просмотра</button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Контейнер вывода сетки/таблицы ТМЦ -->
+<div class="row g-4" id="materials-grid">
+    {% include "storage/partials/materials_list.html" %}
+</div>
+{% endblock %}

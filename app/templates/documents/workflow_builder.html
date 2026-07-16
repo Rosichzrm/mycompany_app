@@ -1,0 +1,85 @@
+<!-- app/templates/document_flow/workflow_builder.html -->
+{% extends "base.html" %}
+
+<!-- ФИКС: Подключили глобальный брендинг -->
+{% block title %}Конструктор СЭД | {{ global_branding().title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+        <h1 class="h3 fw-bold text-dark">
+            <i class="bi bi-sliders2 text-primary me-2"></i>Конструктор маршрутов согласования СЭД
+        </h1>
+    </div>
+
+    <div class="row g-4">
+        <!-- Левая часть: Форма создания нового маршрута -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 bg-white rounded-3">
+                <div class="card-header bg-white py-3 border-bottom border-light">
+                    <h5 class="card-title mb-0 fw-bold text-secondary">Создать новый шаблон маршрута</h5>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Форма полностью совместима с асинхронными эндпоинтами роутера СЭД -->
+                    <form hx-post="/workflow/save" 
+                          hx-include="[name='assigned_role']"
+                          hx-target="#templates-table-container" 
+                          hx-swap="innerHTML">
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Название правила (Шаблона)</label>
+                            <input type="text" name="template_name" class="form-control" placeholder="Например: Согласование договоров подряда > 500к" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Тип документа ERP</label>
+                            <select name="doc_type" class="form-select border-secondary-subtle" required>
+                                <option value="warehouse_liquidation">Заявка на удаление (Склад)</option>
+                                <option value="inventory_act">Акт инвентаризации</option>
+                                <option value="leave_request">Кадровое заявление</option>
+                            </select>
+                        </div>
+
+                        <!-- Контейнер для динамических шагов должностей -->
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold text-dark d-block mb-2">Этапы цепочки согласования</label>
+
+                            <div id="workflow-steps-list" class="d-flex flex-column gap-2">
+                                <!-- Сюда HTMX будет динамически вставлять новые строки на лету -->
+                            </div>
+
+                            <!-- Кнопка добавления строки. Авторасчет индекса перенесен под ответственность sed-workflow.js -->
+                            <button type="button"
+                                    id="add-step-btn"
+                                    class="btn btn-sm btn-outline-primary mt-3 fw-semibold"
+                                    hx-get="/workflow/add-step-row"
+                                    hx-target="#workflow-steps-list"
+                                    hx-swap="beforeend">
+                                <i class="bi bi-plus-circle me-1"></i> Добавить этап в цепочку
+                            </button>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-2xs">
+                            <i class="bi bi-check-lg me-1"></i> Сохранить и активировать маршрут
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Правая часть: Реестр действующих правил документооборота -->
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 bg-white rounded-3">
+                <div class="card-header bg-white py-3 border-bottom border-light">
+                    <h5 class="card-title mb-0 fw-bold text-secondary">Активные правила маршрутизации</h5>
+                </div>
+                <div class="card-body p-0" id="templates-table-container">
+                    <!-- Инклюд переведен в дочерний пакет partials модуля -->
+                    {% include "admin/partials/template_list_refresh.html" %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ФИКС: Удален лишний дублирующийся тег modals-here и закомментирован весь инлайн-скрипт! -->
+{% endblock %}

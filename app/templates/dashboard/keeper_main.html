@@ -1,67 +1,73 @@
+<!-- app/templates/dashboard/keeper_main.html -->
 {% extends "base.html" %}
 
-{% block title %}Главная | Центр задач Кладовщика{% endblock %}
+<!-- ФИКС: Подключили глобальный брендинг -->
+{% block title %}Центр Кладовщика | {{ global_branding().title }}{% endblock %}
 
 {% block content %}
 <div class="mb-4 d-flex justify-content-between align-items-center">
     <div>
-        <h2 class="fw-bold text-dark m-0"><i class="bi bi-box-seam-fill text-primary me-2"></i>Центр управления Кладовщика</h2>
-        <p class="text-muted small m-0">Оперативный складской учет, инвентаризация и движение ТМЦ</p>
+        <h2 class="fw-bold text-dark m-0">
+            <i class="bi bi-box-seam-fill text-primary me-2"></i>Центр управления Кладовщика
+        </h2>
+        <p class="text-muted small m-0">Оперативный складской учет, инвентаризация и движение материальных ценностей (ТМЦ).</p>
     </div>
     <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 fw-semibold">Смена: Открыта</span>
 </div>
 
 <div class="row g-4">
-    <!-- ЛЕВАЯ КОЛОНКА: ДИНАМИЧЕСКИЕ ВИДЖЕТЫ (УПРАВЛЯЮТСЯ АДМИНИСТРАТОРОМ) -->
+    <!-- ЛЕВАЯ КОЛОНКА: ОРКЕСТРАТОР И КАРТОЧКИ ЗАЯВКА (Занимает 8 колонок) -->
     <div class="col-xl-8 col-12">
         <div class="d-flex flex-column gap-4">            
-			<!-- Единственная строчка для вывода всех разрешенных виджетов сотрудника -->
-			{% include "dashboard/widgets/widgets_orchestrator.html" %}
+            <!-- ФИКС: Скорректирован путь к общему оркестратору динамической сетки виджетов -->
+            {% include "admin/partials/widgets_orchestrator.html" %}
+            
+            <!-- ФИКС СЕТКИ BOOTSTRAP: Блок перенесен внутрь левой колонки. Теперь верстка не разъедется! -->
+            <div class="card border-0 shadow-sm p-4 bg-white rounded-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0 text-secondary text-uppercase small" style="letter-spacing: 0.5px;">
+                        <i class="bi bi-folder-symlink text-primary me-2"></i>Мои заявки на ликвидацию и расконсервацию ({% if tasks %}{{ tasks | length }}{% else %}0{% endif %})
+                    </h5>
+                    <span class="badge bg-primary bg-opacity-10 text-primary font-monospace">Документооборот</span>
+                </div>
+
+                <!-- ФИКС: Идентификатор изменен на сквозной #pending-requests-container под вызовы warehouses.js -->
+                <div class="d-flex flex-column gap-3" 
+                     id="pending-requests-container"
+                     hx-get="/dashboard/tasks/refresh" 
+                     hx-trigger="updateWarehouseLists from:body"
+                     hx-swap="innerHTML">
+                    <!-- ФИКС: Скорректирован путь к частичному шаблону списка задач СЭД -->
+                    {% include "admin/partials/task_center_list.html" %}
+                </div>
+            </div>
         </div>
     </div>
-	<!-- БЛОК: МОИ ЗАЯВКИ НА СОГЛАСОВАНИИ -->
-	<div class="card border-0 shadow-sm p-4 bg-white rounded-3 mb-4">
-		<div class="d-flex justify-content-between align-items-center mb-3">
-			<h5 class="fw-bold m-0 text-secondary text-uppercase small" style="letter-spacing: 0.5px;">
-				<i class="bi bi-folder-symlink text-primary me-2"></i>Мои заявки на ликвидацию и расконсервацию ({% if tasks %}{{ tasks | length }}{% else %}0{% endif %})
-			</h5>
-			<span class="badge bg-primary bg-opacity-10 text-primary font-monospace">Документооборот</span>
-		</div>
 
-		<!-- Контейнер задач кладовщика. hx-trigger завязан на updateWarehouseLists (этот триггер летит от бэкенда при архивации) -->
-		<div class="d-flex flex-column gap-3" 
-			 id="keeper-task-field"
-			 hx-get="/dashboard/tasks/refresh" 
-			 hx-trigger="updateWarehouseLists from:body"
-			 hx-swap="innerHTML">
-			{% include "partials/task_center_list.html" %}
-		</div>
-	</div>
-
-    <!-- ПРАВАЯ КОЛОНКА: СИСТЕМНЫЙ САЙДБАР БЫСТРОГО ДОСТУПА -->
+    <!-- ПРАВАЯ КОЛОНКА: СИСТЕМНЫЙ САЙДБАР БЫСТРОГО ДОСТУПА (Занимает 4 колонки) -->
     <div class="col-xl-4 col-12">
-        <div class="card border-0 shadow-sm p-4 bg-light bg-opacity-50 h-100 d-flex flex-column gap-3">
+        <div class="card border-0 shadow-sm p-4 bg-light bg-opacity-50 h-100 d-flex flex-column gap-3 rounded-3">
             
             <!-- Сигнальный блок критических остатков (Автономный) -->
-            <div class="p-3 border rounded-3 {% if critical_stock_count > 0 %}bg-danger bg-opacity-10 border-danger border-opacity-20{% else %}bg-white border-light{% endif %}">
+            <div class="p-3 border rounded-3 {% if critical_stock_count > 0 %}bg-danger bg-opacity-10 border-danger border-opacity-20{% else %}bg-white border-light{% endif %} shadow-3xs">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                     <span class="small fw-bold {% if critical_stock_count > 0 %}text-danger{% else %}text-secondary{% endif %} text-uppercase">Критические остатки</span>
                     <i class="bi {% if critical_stock_count > 0 %}bi-exclamation-triangle-fill text-danger{% else %}bi-check-circle-fill text-success{% endif %}"></i>
                 </div>
                 <h4 class="fw-black font-monospace m-0 text-dark">{{ critical_stock_count }} <span class="small text-muted fs-6">ТМЦ</span></h4>
-                <p class="text-muted small m-0 mt-1" style="font-size: 0.75rem;">Позиции на складе, объем которых упал ниже нормы `min_stock`</p>
+                <p class="text-muted small m-0 mt-1" style="font-size: 0.75rem;">Позиции на складе, объем которых упал ниже установленной нормы `min_stock`</p>
             </div>
 
             <!-- Базовые инструменты навигации -->
             <div>
-                <h6 class="fw-bold text-dark mb-3 mt-2">Складские инструменты</h6>
-                <a href="/materials" class="btn btn-sm btn-outline-dark w-100 text-start mb-2">
+                <h6 class="fw-bold text-dark mb-3 mt-2"><i class="bi bi-tools me-1"></i> Инструменты кладовщика</h6>
+                <a href="/materials" class="btn btn-sm btn-outline-dark w-100 text-start mb-2 py-2">
                     <i class="bi bi-boxes me-2"></i>Номенклатура и материалы
                 </a>
-                <a href="/materials/transactions" class="btn btn-sm btn-outline-dark w-100 text-start mb-2">
+                <a href="/materials/transactions" class="btn btn-sm btn-outline-dark w-100 text-start mb-2 py-2">
                     <i class="bi bi-arrow-left-right me-2"></i>История транзакций (Лог)
                 </a>
-                <a href="/profile" class="btn btn-sm btn-outline-dark w-100 text-start">
+                <a href="/profile" class="btn btn-sm btn-outline-dark w-100 text-start py-2">
                     <i class="bi bi-person-badge me-2"></i>Карточка сотрудника
                 </a>
             </div>

@@ -1,6 +1,8 @@
+<!-- app/templates/dashboard/clerk_main.html -->
 {% extends "base.html" %}
 
-{% block title %}Рабочий стол Делопроизводителя{% endblock %}
+<!-- ФИКС: Интегрировали in-memory кэш брендинга в тег title страницы -->
+{% block title %}Центр делопроизводства | {{ global_branding().title }}{% endblock %}
 
 {% block content %}
 <!-- ПРИВЕТСТВИЕ И СТАТУС -->
@@ -10,7 +12,9 @@
             <i class="bi bi-person-workspace text-purple me-2"></i>Центр делопроизводства
         </h2>
         <p class="text-muted small m-0 font-monospace">
-            Сотрудник: <strong class="text-dark">{{ current_user.last_name }} {{ current_user.first_name }}</strong> | Должность: <span class="badge bg-purple bg-opacity-10 text-purple uppercase-tracking">Делопроизводитель канцелярии</span>
+            Сотрудник: <strong class="text-dark">{{ current_user.last_name }} {{ current_user.first_name }}</strong> | 
+            <!-- ФИКС: Выводим реальную кадровую должность сотрудника динамически из СУБД -->
+            Должность: <span class="badge bg-purple bg-opacity-10 text-purple uppercase-tracking">{{ current_user.position if current_user.position else 'Делопроизводитель' }}</span>
         </p>
     </div>
     <div class="text-end">
@@ -20,19 +24,19 @@
     </div>
 </div>
 
-<div class="row">
+<div class="row g-4">
     <!-- ЛЕВАЯ КОЛОНКА: ЦЕНТР ЗАДАЧ И КОНСТРУКТОР ВИДЖЕТОВ -->
     <div class="col-lg-8">
         <h5 class="fw-bold text-dark mb-3">
             <i class="bi bi-grid-1x2-fill text-secondary me-2"></i>Доступные модули управления
         </h5>
 
-		<!-- Единственная строчка для вывода всех разрешенных виджетов сотрудника -->
-		{% include "dashboard/widgets/widgets_orchestrator.html" %}
+        <!-- ФИКС: Скорректирован путь к общему оркестратору динамической сетки виджетов -->
+        {% include "admin/partials/widgets_orchestrator.html" %}
 
-        <!-- Место для других виджетов делопроизводителя, если они будут подключены -->
-        {% if not widget_status.get("inventory_commission_block") %}
-        <div class="card border-0 shadow-sm p-5 text-center bg-white rounded-3">
+        <!-- Место для других виджетов делопроизводителя, если они будут отключены администратором -->
+        {% if widget_status and not widget_status.get("inventory_commission_block") %}
+        <div class="card border-0 shadow-sm p-5 text-center bg-white rounded-3 mt-3">
             <i class="bi bi-app-indicator text-muted fs-1 mb-2"></i>
             <h6 class="fw-bold text-dark">Все системные виджеты отключены</h6>
             <p class="text-muted small m-0">Администратор системы еще не назначил активных блоков для вашей панели задач.</p>
@@ -40,9 +44,8 @@
         {% endif %}
     </div>
 
-    <!-- ПРАВАЯ КОЛОНКА: УВЕДОМЛЕНИЯ О КОМИССИЯХ И БЫСТРЫЕ ССЫЛКИ -->
+    <!-- ПРАВАЯ КОЛОНКА: КАНЦЕЛЯРСКИЕ НАВИГАЦИОННЫЕ ССЫЛКИ -->
     <div class="col-lg-4">
-        <!-- КАНЦЕЛЯРСКИЕ НАВИГАЦИОННЫЕ ССЫЛКИ -->
         <div class="card border-0 shadow-sm p-4 bg-white rounded-3">
             <h5 class="fw-bold text-dark mb-3" style="font-size: 1.05rem;">
                 <i class="bi bi-folder2-open text-primary me-2"></i>Быстрый доступ

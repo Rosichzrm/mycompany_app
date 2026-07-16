@@ -1,0 +1,31 @@
+app/
+└── models/
+    ├── __init__.py               # Главная точка сборки (перенаправляет импорты)
+    ├── base.py                   # TimestampMixin
+    │
+    ├── auth_hr/                  # Модуль: Пользователи, Кадры и Учет времени
+    │   ├── __init__.py
+    │   ├── users.py              # Employee, Department, UserRole
+    │   └── leave_timesheet.py    # LeaveRequest, Timesheet (переименовали camelCase)
+    │
+    ├── chat/                     # Модуль: Общий чат
+    │   ├── __init__.py
+    │   └── messages.py           # MessageStatus, ChatMessage  
+    │
+    ├── storage/                  # Модуль: Складской и материальный учет
+    │   ├── __init__.py
+    │   ├── warehouse.py          # Warehouse, Material, Stock, MaterialTransaction...
+    │   └── inventory.py          # InventorySession, InventoryItem, InventoryOrder...
+    │
+    ├── document_flow/            # Модуль: Документооборот и Процессы
+    │   ├── __init__.py
+    │   ├── document.py           # Document
+    │   └── workflow.py           # RouteTemplate, RouteStepTemplate, DocumentWorkflowStep
+    │
+    └── system/                   # Модуль: Системные и инфраструктурные сущности
+        ├── __init__.py
+        ├── attachment.py         # Attachment
+        ├── audit.py              # AuditLog
+        ├── settings.py           # SystemSetting
+        ├── dashboard.py          # DashboardWidget, UserWidgetPlacement
+        └── project_tasks.py      # Project, Task (управление проектами/задачами)

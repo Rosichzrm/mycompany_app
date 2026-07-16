@@ -1,0 +1,45 @@
+<!-- app/templates/storage/partials/inventory_row.html -->
+<tr id="session-row-{{ session.id }}" class="fade-in shadow-3xs" style="background-color: #fff9db; transition: background-color 1s ease;">
+    <td class="fw-bold py-3">№ {{ session.id }}</td>
+    
+    <!-- Безопасное экранирование имени склада -->
+    <td class="fw-bold text-primary">«{{ session.warehouse.name if session.warehouse else 'Склад ID ' ~ session.warehouse_id | e }}»</td>
+    
+    <td class="text-secondary">
+        <!-- 
+          СТРОГИЙ ФИКС ДАТ: 
+          Если запрос пришел методом POST (момент создания), пишем "Только что".
+          Во всех остальных случаях форматируем реальный TIMESTAMPTZ запуска из СУБД!
+        -->
+        {% if request and request.method == 'POST' %}
+            <span class="badge bg-success bg-opacity-10 text-success fw-bold font-monospace">Только что</span>
+        {% else %}
+            {{ session.created_at.strftime('%d.%m.%Y %H:%M') if session.created_at else '—' }}
+        {% endif %}
+    </td>
+    
+    <td>
+        <!-- ФИКС СТАТУСА: Перевели вывод на актуальное текстовое значение Enum .value из модели v2.0 -->
+        {% if session.status and session.status.name == 'CLOSED' %}
+            <span class="badge bg-success text-white border border-success-subtle rounded-pill px-2.5 py-1">
+                <i class="bi bi-check-circle-fill me-1"></i> Согласован (ТОРГ-16)
+            </span>
+        {% else %}
+            <span class="badge bg-warning text-dark border border-warning-subtle rounded-pill px-2.5 py-1">
+                <i class="bi bi-lock-fill me-1"></i> В процессе (Остатки блокированы)
+            </span>
+        {% endif %}
+    </td>
+    
+    <td class="text-end py-3">
+        <!-- Кнопка перехода внутрь интерактивного бланка внесения фактического пересчета ТМЦ -->
+        <a href="/inventory/{{ session.id }}/sheet" class="btn btn-sm btn-primary px-3 fw-semibold shadow-2xs rounded-2">
+            <i class="bi bi-pencil-square me-1"></i> Внести факт
+        </a>
+    </td>
+</tr>
+
+<!-- Системный Out-of-Band сброс: вычищает пустую заглушку таблицы при создании первой сессии -->
+{% if request and request.method == 'POST' %}
+<tr id="empty-inventory-row" hx-swap-oob="delete"></div>
+{% endif %}

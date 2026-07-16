@@ -1,65 +1,83 @@
+<!-- app/templates/register.html -->
 {% extends "base.html" %}
 
+{% block title %}Регистрация сотрудника | {{ global_branding().title }}{% endblock %}
+
 {% block content %}
-<div class="container mt-5" style="max-width: 600px;">
-    <div class="card shadow-sm border-0 glass-card">
-        <div class="card-header bg-primary text-white p-3">
-            <h4 class="mb-0">Регистрация нового сотрудника</h4>
+<div class="container py-4" style="max-width: 650px;">
+    <div class="card shadow-sm border-0 bg-white rounded-3">
+        <div class="card-header bg-primary text-white p-3 border-0 rounded-top-3">
+            <h4 class="mb-0 fw-bold">
+                <i class="bi bi-person-plus-fill me-2"></i>Регистрация нового сотрудника
+            </h4>
         </div>
         <div class="card-body p-4">
+            
+            <!-- Контейнер вывода системных ошибок авторизации/дубликатов логинов -->
             {% if error %}
-            <div class="alert alert-danger">{{ error }}</div>
+            <div class="alert alert-danger d-flex align-items-center small p-2 mb-3">
+                <i class="bi bi-exclamation-octagon-fill me-2"></i> {{ error }}
+            </div>
             {% endif %}
 
-            <form action="/auth/register" method="post" class="row g-3">
-				<div class="col-md-6">
-                    <label class="form-label">Фамилия</label>
-                    <input type="text" name="last_name" class="form-control" required>
+            <!-- Стандартная отправка формы с поддержкой перенаправления бэкенда (SEE_OTHER) -->
+            <form action="/auth/register" method="POST" class="row g-3">
+                
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-secondary">Фамилия</label>
+                    <input type="text" name="last_name" class="form-control" placeholder="Иванов" required>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label">Имя</label>
-                    <input type="text" name="first_name" class="form-control" required>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-secondary">Имя</label>
+                    <input type="text" name="first_name" class="form-control" placeholder="Иван" required>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label">Отчество</label>
-                    <input type="text" name="middle_name" class="form-control" required>
+                <div class="col-md-4">
+                    <!-- СТРОГИЙ ФИКС: Удален атрибут required, так как отчество опционально в СУБД -->
+                    <label class="form-label small fw-semibold text-secondary">Отчество (При наличии)</label>
+                    <input type="text" name="middle_name" class="form-control" placeholder="Иванович">
                 </div>
+                
                 <div class="col-12">
-                    <label class="form-label">Email</label>
-                    <input type="email" name="email" class="form-control" required placeholder="example@company.com">
+                    <label class="form-label small fw-semibold text-secondary">Корпоративный Email</label>
+                    <input type="email" name="email" class="form-control" required placeholder="i.ivanov@company.com">
+                </div>
+                
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold text-secondary">Логин (Username)</label>
+                    <input type="text" name="username" class="form-control font-monospace" placeholder="ivanov_i" required>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label">Логин (Username)</label>
-                    <input type="text" name="username" class="form-control" required>
+                    <label class="form-label small fw-semibold text-secondary">Пароль доступа</label>
+                    <input type="password" name="password" class="form-control" placeholder="••••••••" required>
                 </div>
+                
+                <div class="col-12">
+                    <label class="form-label small fw-semibold text-secondary">Должность согласно штатному расписанию</label>
+                    <input type="text" name="position" class="form-control" required placeholder="Ведущий инженер ПТО / Кладовщик 4-го разряда">
+                </div>
+                
                 <div class="col-md-6">
-                    <label class="form-label">Пароль</label>
-                    <input type="password" name="password" class="form-control" required>
-                </div>
-				<div class="col-12">
-                    <label class="form-label">Должность согласно приказу о назначении</label>
-                    <input type="text" name="position" class="form-control" required placeholder="Ведущий инженер">
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">Роль</label>
-                    <select name="role" class="form-select">
-                        {# Используем динамический список ролей из контекста #}
+                    <label class="form-label small fw-semibold text-secondary">Системная Роль (Права)</label>
+                    <select name="role" class="form-select border-secondary-subtle" required>
                         {% for role in roles %}
-                            <option value="{{ role }}">{{ role }}</option>
+                        <option value="{{ role }}">{{ role }}</option>
                         {% endfor %}
                     </select>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label">Отдел</label>
-					<select name="department_id" class="form-select">
-						<option value="">-- Выберите отдел --</option>
-						{% for dept in departments %}
-							<option value="{{ dept.id }}">{{ dept.name }}</option>
-						{% endfor %}
-					</select>
+                    <label class="form-label small fw-semibold text-secondary">Закрепленное подразделение (Отдел)</label>
+                    <select name="department_id" class="form-select border-secondary-subtle">
+                        <option value="">-- Межведомственный / Вне отдела --</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}">{{ dept.name }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
-                <div class="col-12 mt-4">
-                    <button type="submit" class="btn btn-primary w-100">Создать аккаунт</button>
+                
+                <div class="col-12 mt-4 pt-2">
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold shadow-2xs">
+                        <i class="bi bi-check-circle me-1"></i> Зафиксировать приказ и создать аккаунт
+                    </button>
                 </div>
             </form>
         </div>

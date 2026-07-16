@@ -1,0 +1,14 @@
+<!-- Этот блок обновляет саму карту маршрута (кто подписал, кто думает) -->
+<div id="document-flow-container">
+    {% include "partials/document_flow_map.html" %}
+</div>
+
+<!-- Используем hx-swap-oob, чтобы одновременно стереть кнопки действий, так как шаг завершен -->
+<div id="document-actions-bar-{{ doc.id }}" hx-swap-oob="true">
+    <div class="text-sm italic text-gray-500">Ваше действие успешно записано. Процесс обновлен.</div>
+</div>
+
+<!-- И еще один oob swap для обновления глобального статуса документа в шапке страницы -->
+<span id="doc-status-badge" class="badge-{{ doc.status }}" hx-swap-oob="true">
+    {{ doc.status }}
+</span>

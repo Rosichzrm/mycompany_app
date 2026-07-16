@@ -1,0 +1,32 @@
+<!-- app/templates/admin/partials/task_card.html -->
+<!-- ЕДИНЫЙ КАРКАС ДЛЯ ВСЕХ ТИПОВ СИСТЕМНЫХ ЗАДАЧ (СЭД ТАСК-ЦЕНТР) -->
+<div class="card shadow-sm border-light mb-3 rounded-3 overflow-hidden animate-fade-in">
+    
+    <!-- 
+      СТРОГИЙ ФИКС ОПРЕДЕЛЕНИЯ КЛАССОВ:
+      Вместо жесткого равенства == используем оператор 'in', чтобы застраховать 
+      шаблонизатор от прокси-оберток SQLAlchemy 2.0 и ленивых инстансов ORM!
+    -->
+    {% if 'WarehouseDeleteRequest' in task.__class__.__name__ %}
+        <!-- Модуль СЭД: Удаление, архивация или расконсервация склада -->
+        {% include "admin/partials/task_warehouse_delete.html" %} 
+        
+    {% elif 'InventorySession' in task.__class__.__name__ %}
+        <!-- Модуль Логистики: Закрытие инвентаризационной ведомости -->
+        {% include "admin/partials/task_inventory.html" %}
+        
+    {% elif 'InventoryOrder' in task.__class__.__name__ %}
+        <!-- Модуль Канцелярии: Аку акцепта приказа на созыв комиссии -->
+        {% include "admin/partials/task_inventory_comission.html" %}
+        
+    {% else %}
+        <!-- Резервный вариант на случай простых системных уведомлений или кастомных логов -->
+        <div class="card-body p-4 bg-white shadow-inner">
+            <div class="alert alert-secondary small shadow-3xs mb-0 border-secondary-subtle bg-opacity-10 d-flex align-items-center">
+                <i class="bi bi-info-circle-fill text-secondary me-2 fs-5"></i>
+                <span>Неизвестный или неинициализированный тип системной задачи (ID: <strong class="font-monospace text-dark">{{ task.id }}</strong>). Обратитесь в техподдержку.</span>
+            </div>
+        </div>
+    {% endif %}
+
+</div>

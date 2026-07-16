@@ -1,0 +1,15 @@
+<!-- app/templates/admin/partials/task_center_list.html -->
+{% for task in tasks %}
+    <!-- 
+      ФИКС ПУТИ: Направили инклюд на наше новое стандартизированное доменное расположение, 
+      полностью ликвидируя падение шаблонизатора с ошибкой TemplateNotFound!
+    -->
+    {% include "admin/partials/task_card.html" %}
+{% else %}
+<!-- Заглушка, если входящая очередь задач полностью пуста (все документы согласованы) -->
+<div class="text-center text-muted py-5 border border-dashed rounded-3 w-100 bg-light bg-opacity-10 animate-fade-in shadow-3xs">
+    <i class="bi bi-clipboard-check text-success d-block mb-2 opacity-75" style="font-size: 2.2rem;"></i>
+    <span class="small fw-semibold text-dark d-block">Входящая очередь задач пуста!</span>
+    <span class="text-muted small font-monospace" style="font-size: 0.75rem;">Все системные документы успешно обработаны и проведены.</span>
+</div>
+{% endfor %}

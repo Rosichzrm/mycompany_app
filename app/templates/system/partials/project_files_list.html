@@ -1,0 +1,13 @@
+<!-- app/templates/system/partials/project_files_list.html -->
+<!-- ФИКС: Скорректирован путь импорта макроса под новую доменную структуру system/ -->
+{% import "system/macros/tabs.html" as tab_macros %}
+
+{# Защитный маппинг типов для Jinja2 под совместимость с SQLAlchemy 2.0 и Enum-контрактами #}
+{% if current_category is string %}
+    {% set target_category_enum = file_categories[current_category] %}
+{% else %}
+    {% set target_category_enum = current_category %}
+{% endif %}
+
+<!-- Вызов макроса рендеринга таблицы вложений Диадок по выбранной категории -->
+{{ tab_macros.render_file_table(project, target_category_enum) }}

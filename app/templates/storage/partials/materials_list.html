@@ -1,0 +1,115 @@
+<!-- app/templates/storage/partials/materials_list.html -->
+{% for material in materials %}
+<div class="col-md-6 col-xl-4 animate-fade-in" id="material-{{ material.id }}">
+    <div class="card glass-card h-100 p-3 border-0 shadow-sm bg-white rounded-3 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+                <!-- Защита от XSS-атак через фильтр |e -->
+                <h5 class="fw-bold mb-0 text-dark fs-6">{{ material.name | e }}</h5>
+                <small class="text-muted font-monospace">ID: {{ material.id }}</small>
+            </div>
+            {% if can_delete_material %}
+            <button class="btn btn-sm text-danger border-0 bg-transparent p-1"
+                    hx-delete="/materials/delete/{{ material.id }}"
+                    hx-target="#material-{{ material.id }}"
+                    hx-swap="delete"
+                    hx-confirm="Вы уверены, что хотите безвозвратно удалить номенклатуру '{{ material.name | e }}' из справочника?">
+                <i class="bi bi-trash3-fill fs-5"></i>
+            </button>
+            {% endif %}
+        </div>
+        
+        <!-- Расчет суммарных складских остатков ТМЦ по всем локациям -->
+        {% set total_quantity = material.stocks | map(attribute='amount') | sum %}
+        <div class="d-flex align-items-baseline mb-3">
+            <span class="h3 fw-bold mb-0 {% if material.min_stock and total_quantity <= material.min_stock %}text-danger animate-pulse{% else %}text-primary{% endif %}">
+                {{ total_quantity | round(2) }}
+            </span>
+            <span class="ms-2 text-muted small fw-semibold">{{ material.unit | e }}</span>
+        </div>
+        
+        <!-- Блок распределения остатков по физическим складам компании -->
+        <div class="bg-light bg-opacity-75 rounded p-2 mb-3 border border-light-subtle shadow-3xs">
+            <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-1 border-secondary-subtle">
+                <span class="small fw-bold text-secondary text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">Наличие на складах:</span>
+                {% if can_transfer %}
+                <!-- ФИКС ПУТИ: Маршрут внутреннего перемещения ТОРГ-13 перенаправлен на новый роутер stocks.py -->
+                <button class="btn btn-sm btn-link p-0 text-primary border-0 text-decoration-none"
+                        title="Внутреннее перемещение (ТОРГ-13)"
+                        hx-get="/warehouses/stocks/transfer/{{ material.id }}"
+                        hx-target="#modal-content"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modals-here">
+                    <i class="bi bi-arrow-left-right-badge fw-bold fs-5"></i>
+                </button>
+                {% endif %}
+            </div>
+            {% for stock in material.stocks %}
+            <div class="d-flex justify-content-between align-items-center mb-1 small">
+                <span class="text-secondary text-truncate me-2" style="max-width: 180px;">{{ stock.warehouse.name | e }}</span>
+                <span class="badge bg-white text-dark border font-monospace shadow-3xs">{{ stock.amount | round(2) }} {{ material.unit | e }}</span>
+            </div>
+            {% else %}
+            <div class="small text-muted text-center py-2 italic font-monospace">🚫 Физические остатки отсутствуют</div>
+            {% endfor %}
+        </div>
+        
+        <!-- Ретроспективный анализ последних складских операций (Акты прихода / списания) -->
+        <div class="row g-0 mt-auto pt-2 border-top border-light small text-center bg-light bg-opacity-25 rounded-2 py-1">
+            <div class="col-6 border-end border-light-subtle">
+                <div class="text-muted font-monospace" style="font-size: 0.65rem;">Последний приход:</div>
+                <!-- СТРОГИЙ ФИКС ЕNUM: Проверяем тип транзакции через его строковое value-значение из модели v2.0 -->
+                {% set arrivals = material.transactions | selectattr("type.value", "equalto", "arrival") | list %}
+                <div class="fw-bold text-success font-monospace mt-0.5" style="font-size: 0.8rem;">
+                    {{ arrivals[-1].created_at.strftime('%d.%m.%Y') if arrivals and arrivals[-1].created_at else '—' }}
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="text-muted font-monospace" style="font-size: 0.65rem;">Последнее списание:</div>
+                <!-- СТРОГИЙ ФИКС ЕNUM: Сопоставляем типы departure и transfer_out по их Enum.value-контрактам -->
+                {% set departures = material.transactions | selectattr("type.value", "equalto", "departure") | list 
+                                   + (material.transactions | selectattr("type.value", "equalto", "transfer_out") | list) %}
+                <div class="fw-bold text-danger font-monospace mt-0.5" style="font-size: 0.8rem;">
+                    {{ departures[-1].created_at.strftime('%d.%m.%Y') if departures and departures[-1].created_at else '—' }}
+                </div>
+            </div>
+        </div>
+        
+        <!-- ОПЕРАЦИОННЫЕ КНОПКИ УПРАВЛЕНИЯ ТМЦ -->
+        <div class="row g-2 mt-3">
+            {% if can_add_stock %}
+            <div class="col-6">
+                <!-- ФИКС ПУТИ: Эндпоинт оприходования переведен в роутер stocks.py -->
+                <button class="btn btn-sm btn-outline-success w-100 fw-semibold rounded-2 py-1.5"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modals-here"
+                        hx-get="/warehouses/stocks/add-stock/{{ material.id }}"
+                        hx-target="#modal-content"
+                        hx-swap="innerHTML">
+                    <i class="bi bi-plus-circle me-1"></i>Приход
+                </button>
+            </div>
+            {% endif %}
+            {% if can_remove_stock %}
+            <div class="col-6">
+                <!-- ФИКС ПУТИ: Эндпоинт списания материалов сопоставлен с актуальным префиксом -->
+                <button class="btn btn-sm btn-outline-danger w-100 fw-semibold rounded-2 py-1.5"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modals-here"
+                        hx-get="/materials/remove-stock/{{ material.id }}"
+                        hx-target="#modal-content"
+                        hx-swap="innerHTML">
+                    <i class="bi bi-dash-circle me-1"></i>Списать
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Заглушка живого поиска, если совпадений по подстроке не обнаружено -->
+<div class="col-12 text-center py-5 text-muted bg-white border border-dashed rounded-3 animate-fade-in">
+    <i class="bi bi-box-seam d-block fs-1 text-secondary mb-2 opacity-50"></i>
+    <span class="small fw-semibold">Номенклатурных позиций по вашему поисковому запросу не найдено.</span>
+</div>
+{% endfor %}

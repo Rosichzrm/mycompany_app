@@ -1,28 +1,38 @@
-<div class="alert {% if alert_type %}{{ alert_type }}{% else %}alert-danger{% endif %} d-flex flex-column gap-2 mb-3 shadow-sm border-0 animated fadeIn" role="alert">
+<!-- app/templates/partials/error_message.html -->
+<!-- ФИКС: Устаревший класс animated fadeIn заменен на доменный animate-fade-in -->
+<div class="alert {% if alert_type %}{{ alert_type }}{% else %}alert-danger{% endif %} d-flex flex-column gap-2 mb-3 shadow-sm border-0 animate-fade-in rounded-3" role="alert">
     
     <!-- Верхняя информационная часть -->
     <div class="d-flex align-items-center w-100">
         <i class="bi {% if alert_type == 'alert-warning' %}bi-exclamation-triangle-fill text-warning{% else %}bi-exclamation-octagon-fill text-danger{% endif %} fs-5 me-2"></i>
         <div>
             <strong class="d-block {% if alert_type == 'alert-warning' %}text-warning-emphasis{% else %}text-danger-emphasis{% endif %} small" style="font-size: 0.85rem;">
-                {% if alert_title %}{{ alert_title }}{% else %}Внимание{% endif %}:
+                {% if alert_title %}{{ alert_title | e }}{% else %}Внимание{% endif %}:
             </strong>
-            <span class="text-dark small d-block" style="font-size: 0.8rem; font-weight: 500;">{{ message }}</span>
+            <!-- ФИКС XSS: Безопасное экранирование текста ошибки -->
+            <span class="text-dark small d-block" style="font-size: 0.8rem; font-weight: 500;">{{ message | e }}</span>
         </div>
         
-        <!-- Кнопка закрытия ошибки -->
-        <button type="button" class="btn-close ms-auto small" style="font-size: 0.75rem;" onclick="this.parentElement.parentElement.remove()"></button>
+        <!-- Кнопка мгновенного скрытия/удаления ошибки из DOM на клиенте -->
+        <button type="button" class="btn-close ms-auto small" style="font-size: 0.75rem;" onclick="this.closest('.alert').remove()"></button>
     </div>
 
-    <!-- ИСПРАВЛЕНО: Интерактивная зона. Если склад в архиве, выводим предложение восстановления -->
+    <!-- ИНТЕРАКТИВНАЯ ЗОНА СЭД-ВОССТАНОВЛЕНИЯ СКЛАДОВ ИЗ АРХИВА -->
     {% if archive_id %}
-    <div class="border-top pt-2 mt-1 w-100 d-flex justify-content-between align-items-center">
-        <span class="text-muted small" style="font-size: 0.75rem;">Хотите восстановить этот объект и вернуть его в списки учета?</span>
+    <div class="border-top pt-2 mt-1 w-100 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span class="text-muted small" style="font-size: 0.75rem;">Хотите направить официальную заявку на расконсервацию этого объекта?</span>
+        <!-- 
+          СТРОГИЙ ФИКС БИЗНЕС-ЛОГИКИ: Вместо прямого скрытого изменения БД, 
+          кнопка вызывает СЭД-модалку ввода обоснования для финансового контроля!
+        -->
         <button type="button" 
-                class="btn btn-xs btn-warning fw-bold px-3 d-inline-flex align-items-center shadow-sm"
-                hx-post="/warehouses/restore/{{ archive_id }}"
-                hx-target="#materials-grid">
-            <i class="bi bi-arrow-counterclockwise me-1"></i> Восстановить склад
+                class="btn btn-xs btn-warning fw-bold px-3 d-inline-flex align-items-center shadow-3xs"
+                data-bs-toggle="modal"
+                data-bs-target="#modals-here"
+                hx-get="/warehouses/delete-request-modal//{{ archive_id }}?action=restore"
+                hx-target="#modal-content"
+                hx-swap="innerHTML">
+            <i class="bi bi-arrow-counterclockwise me-1"></i> Инициировать расконсервацию
         </button>
     </div>
     {% endif %}

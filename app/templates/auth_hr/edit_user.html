@@ -1,0 +1,79 @@
+<!-- app/templates/auth_hr/edit_user.html -->
+{% extends "base.html" %}
+
+<!-- Интегрировали in-memory кэш брендинга в тег title страницы -->
+{% block title %}Редактирование: {{ target_employee.last_name }} | {{ global_branding().title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-light">
+    <div>
+        <h2 class="m-0 fw-bold text-dark">
+            <i class="bi bi-person-gear me-2"></i>Карточка сотрудника ID #{{ target_employee.id }}
+        </h2>
+        <p class="text-muted small m-0">Изменение кадровых реквизитов и доступов к информационной системе ERP.</p>
+    </div>
+    <a href="/admin/employees" class="btn btn-sm btn-outline-secondary fw-semibold">← Назад к списку</a>
+</div>
+
+<div class="card border-0 shadow-sm p-4 bg-white rounded-3 mx-auto" style="max-width: 750px;">
+    <!-- ФИКС: Скорректирован путь отправки формы под обновленный роутер кадрового учета -->
+    <form action="/admin/employees/manage/user/{{ target_employee.id }}/save" method="POST" class="row g-3">
+        
+        <div class="col-md-4">
+            <label class="form-label small fw-bold text-secondary">Фамилия:</label>
+            <input type="text" name="last_name" value="{{ target_employee.last_name }}" class="form-control" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-bold text-secondary">Имя:</label>
+            <input type="text" name="first_name" value="{{ target_employee.first_name }}" class="form-control" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-bold text-secondary">Отчество (При наличии):</label>
+            <input type="text" name="middle_name" value="{{ target_employee.middle_name if target_employee.middle_name else '' }}" class="form-control">
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label small fw-bold text-secondary">Имя пользователя (Логин):</label>
+            <div class="input-group">
+                <span class="input-group-text font-monospace">@</span>
+                <input type="text" name="username" value="{{ target_employee.username }}" class="form-control font-monospace" required>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-bold text-secondary">Новый пароль доступа:</label>
+            <input type="text" name="plain_password" class="form-control font-monospace text-danger fw-bold" placeholder="Введите пароль для сброса">
+        </div>
+
+        <div class="col-md-12">
+            <label class="form-label small fw-bold text-secondary">Кадровая должность согласно приказу:</label>
+            <input type="text" name="position" value="{{ target_employee.position if target_employee.position else '' }}" class="form-control" placeholder="Например: Старший кладовщик цеха №2">
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label small fw-bold text-secondary">Системная Роль (Права)</label>
+            <select name="role" class="form-select border-secondary-subtle" required>
+                {% for role in all_roles %}
+                    <!-- ФИКС СБРОСА ДАННЫХ: Добавили автоматический выбор текущей роли сотрудника -->
+                    <option value="{{ role }}" {% if role == target_employee.role.value %}selected{% endif %}>{{ role }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-bold text-secondary">Закрепленное подразделение (Отдел)</label>
+            <select name="department_id" class="form-select border-secondary-subtle">
+                <option value="">-- Межведомственный / Вне отдела --</option>
+                {% for dept in departments %}
+                    <!-- ФИКС СБРОСА ДАННЫХ: Настроили фиксацию текущего отдела сотрудника в выпадающем списке -->
+                    <option value="{{ dept.id }}" {% if dept.id == target_employee.department_id %}selected{% endif %}>{{ dept.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-12 border-top border-light mt-4 pt-3 text-end">
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold shadow-2xs">
+                <i class="bi bi-check-circle me-1"></i> Сохранить изменения кадровой карточки
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

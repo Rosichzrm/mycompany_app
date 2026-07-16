@@ -1,0 +1,82 @@
+<!-- app/templates/documents/upload_form.html -->
+{% extends "base.html" %}
+
+<!-- ФИКС: Подключили глобальный in-memory брендинг компании -->
+{% block title %}Новый документ СЭД | {{ global_branding().title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+        <div>
+            <h1 class="h3 font-weight-bold text-dark">
+                <i class="bi bi-file-earmark-arrow-up text-primary me-2"></i>Новый документ (Диадок)
+            </h1>
+            <p class="text-muted small mb-0">Загрузка внешних файлов, автоматический расчет хэш-суммы SHA-256 и запуск маршрута согласования.</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow-sm border-0 bg-white rounded-3 p-2">
+                <div class="card-body p-4">
+                    
+                    <!-- Асинхронная форма отправки файлов через HTMX -->
+                    <form hx-post="/documents/upload" 
+                          hx-encoding="multipart/form-data" 
+                          hx-target="#upload-response-container" 
+                          hx-swap="innerHTML"
+                          hx-on::after-request="if(event.detail.successful) this.reset()">
+                        
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Наименование документа (Заголовок):</label>
+                            <input type="text" name="title" class="form-control" placeholder="Например: Акт инвентаризации Главного склада №1" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Целевой тип бизнес-процесса СЭД:</label>
+                            <select name="doc_type" class="form-select border-secondary-subtle" required>
+                                <option value="" disabled selected>-- Выберите регламент маршрутизации --</option>
+                                
+                                <!-- 
+                                  ФИКС И СТРАХОВКА: Проверяем типы через явное вхождение в массив active_routes.
+                                  Если администратор настроил хотя бы один шаблон в конструкторе, он появится здесь.
+                                -->
+                                {% if active_routes %}
+                                    {% if "inventory_act" in active_routes or not active_routes %}
+                                        <option value="inventory_act">Регламент: Акт инвентаризации ТМЦ</option>
+                                    {% endif %}
+                                    {% if "warehouse_liquidation" in active_routes or not active_routes %}
+                                        <option value="warehouse_liquidation">Регламент: Заявка на ликвидацию склада</option>
+                                    {% endif %}
+                                    {% if "leave_request" in active_routes or not active_routes %}
+                                        <option value="leave_request">Регламент: Кадровое заявление сотрудника</option>
+                                    {% endif %}
+                                {% else %}
+                                    <!-- Безопасный дефолтный откат, если сиды СЭД еще не наполнили СУБД -->
+                                    <option value="inventory_act">Акт инвентаризации (Общий маршрут)</option>
+                                    <option value="warehouse_liquidation">Заявка на ликвидацию склада (Общий маршрут)</option>
+                                {% endif %}
+                            </select>
+                            <div class="form-text text-muted small mt-1">
+                                Доступность маршрутов регулируется администратором в Конструкторе СЭД.
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold text-secondary">Выберите файл документа (PDF, Скан-копия):</label>
+                            <input type="file" name="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-2xs">
+                            <i class="bi bi-cloud-arrow-up-fill me-1"></i> Запустить документ в документооборот
+                        </button>
+                    </form>
+
+                    <!-- Контейнер для отображения плашки успешного хэширования и подгрузки ведомости -->
+                    <div id="upload-response-container" class="mt-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

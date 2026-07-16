@@ -1,0 +1,130 @@
+<!-- app/templates/system/macros/tabs.html -->
+
+{# Макрос для генерации кликабельной ссылки-вкладки Bootstrap 5 #}
+{% macro render_tab_link(category, is_active=False) %}
+<li class="nav-item" role="presentation">
+    <button class="nav-link {% if is_active %}active{% endif %} fw-semibold font-monospace"
+            id="tab-link-{{ category.name }}"
+            data-bs-toggle="tab"
+            data-bs-target="#tab-content-{{ category.name }}"
+            type="button"
+            role="tab"
+            aria-controls="tab-content-{{ category.name }}"
+            aria-selected="{{ 'true' if is_active else 'false' }}"
+            style="font-size: 0.82rem;">
+        {# Выводим читаемое описание из Enum (например, "Договорные документы") #}
+        {{ category.value }}
+    </button>
+</li>
+{% endmacro %}
+
+{# Макрос для генерации контентного наполнения вкладки (Форма загрузки + Контейнер списка файлов) #}
+{% macro render_tab_pane(project, category, is_active=False) %}
+<div class="tab-pane fade {% if is_active %}show active{% endif %}"
+     id="tab-content-{{ category.name }}"
+     role="tabpanel"
+     aria-labelledby="tab-link-{{ category.name }}">
+    
+    <div class="p-3 border border-top-0 bg-white rounded-bottom-3 shadow-3xs">
+        
+        <!-- Форма асинхронной загрузки файлов документов Диадок по HTMX -->
+        <form hx-post="/pto/projects/{{ project.id }}/upload-file"
+              hx-encoding="multipart/form-data"
+              hx-target="#file-list-{{ category.name }}"
+              hx-swap="innerHTML"
+              hx-on::after-request="if(event.detail.successful) this.reset()"
+              class="row g-2 align-items-center mb-4">
+            
+            <!-- Передаем строковый идентификатор категории (OVERVIEW, CONTRACT и т.д.) -->
+            <input type="hidden" name="category" value="{{ category.name }}">
+            
+            <div class="col-sm-8 col-md-6">
+                <input class="form-control form-control-sm border-secondary-subtle" type="file" name="file" required>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center fw-bold shadow-2xs">
+                    <!-- Спиннер индикации загрузки HTMX активируется автоматически во время передачи файла -->
+                    <span class="htmx-indicator spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                    <i class="bi bi-cloud-arrow-up-fill me-1"></i> Загрузить документ
+                </button>
+            </div>
+        </form>
+        
+        <!-- Динамический изолированный контейнер списка прикрепленных документов -->
+        <div id="file-list-{{ category.name }}" class="animate-fade-in">
+            {{ render_file_table(project, category) }}
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{# Макрос для отрисовки таблицы файлов, отфильтрованных по конкретной категории #}
+{% macro render_file_table(project, target_category) %}
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0 small">
+        <thead class="table-light text-secondary small">
+            <tr>
+                <th class="ps-3 py-2">Наименование файла (Документ Диадок)</th>
+                <th class="py-2">Размер</th>
+                <th class="py-2">Дата оприходования</th>
+                <th class="text-end py-2 pe-3">Действия</th>
+            </tr>
+        </thead>
+        <tbody class="font-monospace text-dark">
+            {% set count = namespace(value=0) %}
+            
+            <!-- СТРОГИЙ ФИКС СВЯЗИ: Перевели итератор со старого .files на доменное отношение .attachments v2.0 -->
+            {% if project.attachments %}
+                {% for file in project.attachments %}
+                    <!-- СТРОГИЙ ФИКС ЕNUM: Сравниваем строковые имена .name объектов Enum, защищая от падения сравнения -->
+                    {% if file.category.name == target_category.name %}
+                        {% set count.value = count.value + 1 %}
+                        <tr class="animate-fade-in">
+                            <td class="text-break ps-3">
+                                <i class="bi bi-file-earmark-arrow-up me-2 text-primary"></i>
+                                <!-- Защита от XSS в именах файлов с помощью фильтра |e -->
+                                <span class="fw-bold text-dark">{{ file.file_name | e }}</span>
+                            </td>
+                            <td>
+                                {% if file.size %}
+                                    <small class="text-muted font-monospace fw-semibold">
+                                        {% if file.size < 1024 %}
+                                            {{ file.size }} B
+                                        {% elif file.size < 1048576 %}
+                                            {{ (file.size / 1024) | round(1) }} KB
+                                        {% else %}
+                                            {{ (file.size / 1048576) | round(1) }} MB
+                                        {% endif %}
+                                    </small>
+                                {% else %}
+                                    <span class="text-muted small">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <!-- Вывод даты миксина TimestampMixin -->
+                                <small class="text-secondary">{{ file.created_at.strftime('%d.%m.%Y %H:%M') if file.created_at else '—' }}</small>
+                            </td>
+                            <td class="text-end pe-3">
+                                <!-- ФИКС ПУТИ: Скорректирован эндпоинт скачивания вложений Диадок из роутера pto.py -->
+                                <a href="/pto/files/download/{{ file.id }}" class="btn btn-xs btn-outline-secondary px-2 rounded-2" title="Скачать оригинальный файл">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+            
+            <!-- Если счетчик пространства имен остался равен нулю, выводим красивую заглушку -->
+            {% if count.value == 0 %}
+            <tr>
+                <td colspan="4" class="text-center text-muted py-4 small border-0 bg-light bg-opacity-25 rounded-3">
+                    <i class="bi bi-folder-x d-block fs-3 text-secondary mb-1 opacity-50"></i>
+                    Документы в данной категории еще не загружались.
+                </td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endmacro %}

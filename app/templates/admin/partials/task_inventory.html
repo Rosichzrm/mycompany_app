@@ -1,0 +1,64 @@
+<!-- app/templates/admin/partials/task_inventory.html -->
+<!-- 
+  ФИКС: Карточка переведена из режима заглушки в режим полноценной 
+  интерактивной СЭД-формы согласования результатов инвентаризации ТМЦ!
+-->
+<div class="card-body p-4 bg-white" id="task-card-inv-{{ task.id }}">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+            <span class="badge bg-success bg-opacity-10 text-success font-monospace text-uppercase mb-2" style="font-size: 0.7rem;">
+                Инвентаризационный контроль
+            </span>
+            <h5 class="fw-bold text-dark mb-1">
+                <i class="bi bi-calculator-fill text-success me-2"></i>Утверждение инвентаризационной ведомости №{{ task.id }}
+            </h5>
+            <p class="text-muted small m-0">
+                Объект проверки: <strong class="text-dark">«{{ task.warehouse.name if task.warehouse else 'Склад ID ' ~ task.warehouse_id | e }}»</strong> | 
+                Инициатор: <span class="font-monospace text-secondary">@{{ task.creator.username if task.creator else 'Система' }}</span>
+            </p>
+        </div>
+        <i class="bi bi-file-earmark-ruled text-success fs-3"></i>
+    </div>
+
+    <!-- Информационная спецификация ведомости (Суммарный объем по позициям) -->
+    <div class="p-3 bg-light bg-opacity-75 rounded-3 mb-3 border border-light-subtle shadow-3xs small">
+        <div class="row g-2">
+            <div class="col-sm-6">
+                <i class="bi bi-box-seam text-secondary me-1"></i> Номенклатурных позиций к сверке: 
+                <strong class="text-dark font-monospace">{{ task.items | length if task.items else 0 }}</strong>
+            </div>
+            <div class="col-sm-6 text-sm-end">
+                <i class="bi bi-calendar3 text-secondary me-1"></i> Дата запуска: 
+                <span class="font-monospace text-dark fw-bold">{{ task.created_at.strftime('%d.%m.%Y %H:%M') if task.created_at else '—' }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПАНЕЛЬ КОНТЕКСТНОГО УПРАВЛЕНИЯ ВОРКФЛОУ -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 border-top border-light">
+        <a href="/inventory/{{ task.id }}/sheet" class="btn btn-sm btn-outline-secondary fw-semibold rounded-2 py-1.5 px-3">
+            <i class="bi bi-eye-fill me-1"></i> Изучить сличительную ведомость
+        </a>
+        
+        <div class="d-flex gap-2">
+            <!-- Отклонение результатов (Вызов модалки причин из домена документов) -->
+            <button class="btn btn-sm btn-outline-danger fw-semibold rounded-2 py-1.5 px-3"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modals-here"
+                    hx-get="/documents/{{ task.id }}/reject-modal?type=inventory"
+                    hx-target="#modal-content"
+                    hx-swap="innerHTML">
+                <i class="bi bi-x-circle me-1"></i> Отклонить ведомость
+            </button>
+            
+            <!-- Окончательное утверждение ведомости с проведением ТОРГ-16 в PostgreSQL -->
+            <button class="btn btn-sm btn-success fw-bold rounded-2 py-1.5 px-4 shadow-2xs"
+                    hx-post="/inventory/{{ task.id }}/complete"
+                    hx-confirm="Вы уверены, что хотите окончательно утвердить и закрыть ведомость №{{ task.id }}? Расхождения книги и факта будут сбалансированы в базе данных!"
+                    hx-target="#task-card-inv-{{ task.id }}"
+                    hx-swap="delete">
+                <i class="bi bi-check-lg me-1"></i> Акцептовать и провести баланс
+            </button>
+        </div>
+    </div>
+</div>

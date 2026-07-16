@@ -1,0 +1,96 @@
+<!-- app/templates/chat/chat_page.html -->
+{% extends "base.html" %}
+
+{% block title %}Корпоративный чат | {{ global_branding().title }}{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-2 h-100 d-flex flex-column" style="max-height: calc(100vh - 4rem); max-width: 100%;">
+    
+    <div class="mb-3 border-bottom pb-2">
+        <h3 class="fw-bold text-dark m-0"><i class="bi bi-chat-quote-fill text-primary me-2"></i>Общий корпоративный чат</h3>
+        <small class="text-muted">Защищенный оперативный канал связи между сотрудниками компании «ЮграмонтажСтрой».</small>
+    </div>
+
+    <!-- ПОДКЛЮЧЕНИЕ WEBSOCKET К ЛЕНТЕ ЧАТА -->
+    <div hx-ext="ws" 
+		 ws-connect="/chat/ws"
+		 hx-swap="none"		 
+		 class="card border-0 shadow-sm rounded-3 bg-white d-flex flex-column flex-grow-1 overflow-hidden" 
+		 style="min-height: 520px; max-width: 100%;">
+        
+        <!-- Область прокрутки истории переписки -->
+        <div class="card-body p-4 overflow-y-auto bg-light bg-opacity-25 d-flex flex-column-reverse" 
+			 id="chat-history-container" 
+			 style="flex-grow: 1; height: 400px;">
+			
+			<!-- Важно: вспомогательный контейнер для удержания фокуса асинхронных вставок сокетов -->
+			<div id="chat-history-anchor" class="w-100 d-flex flex-column">
+				
+				{# Объявляем флаг-защелку для вывода линии «Новые сообщения» только один раз #}
+				{% set new_line_rendered = namespace(printed=false) %}
+				
+				{% for msg in history %}
+					
+					<!-- ЛОГИКА НЕПРОЧИТАННЫХ: Если сообщение новее даты последнего визита, выводим СЭД-линию разделителя -->
+					{% if last_read_timestamp and msg.created_at > last_read_timestamp and not new_line_rendered.printed and msg.sender_id != current_user.id %}
+						<div class="d-flex align-items-center my-3 animate-fade-in chat-unread-divider-line">
+							<hr class="flex-grow-1 border-danger border-2 opacity-50 m-0">
+							<span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle mx-3 font-monospace small px-2 py-1 fw-bold" style="font-size: 0.65rem;">
+								<i class="bi bi-bell-fill me-1 animate-pulse"></i> Новые сообщения
+							</span>
+							<hr class="flex-grow-1 border-danger border-2 opacity-50 m-0">
+						</div>
+						{% set new_line_rendered.printed = true %}
+					{% endif %}
+
+					{% include "chat/partials/chat_message_bubble.html" %}
+				{% else %}
+					<div class="text-center text-muted py-5 my-auto" id="chat-empty-stub">
+						<i class="bi bi-chat-dots fs-1 opacity-50 d-block mb-2"></i>
+						<span class="small fw-semibold">История сообщений пуста. Начните диалог первым!</span>
+					</div>
+				{% endfor %}
+				
+			</div>
+		</div>
+
+        <!-- Контейнер индикатора выбранного файла перед отправкой -->
+        <div id="chat-file-preview-zone" class="px-3 py-1 bg-light border-top d-none animate-fade-in small font-monospace text-secondary d-flex align-items-center justify-content-between">
+            <span><i class="bi bi-paperclip text-success me-1"></i>Выбран файл: <strong id="chat-selected-file-name" class="text-dark"></strong></span>
+            <button type="button" class="btn btn-link text-danger p-0 border-0 text-decoration-none" onclick="clearSelectedChatFile()"><i class="bi bi-x-circle-fill"></i></button>
+        </div>
+
+        <!-- Панель ввода и отправки сообщений -->
+        <div class="card-footer bg-white p-3 border-top border-light-subtle">
+			<form id="chat-mega-form"
+				  ws-send
+				  hx-encoding="multipart/form-data"
+				  hx-swap="none"
+				  class="row g-2 align-items-center"
+				  onsubmit="return handleChatFormSubmit(event)">
+				
+				<!-- СТРОГИЙ ФИКС: Добавлен атрибут multiple и изменен name на files -->
+				<input type="file" name="files" id="chat-file-hidden-input" class="d-none" onchange="handleChatFileSelect(this)" accept="image/*,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple>
+				
+				<div class="col-auto">
+					<button type="button" class="btn btn-sm btn-outline-secondary p-2 rounded-2" onclick="document.getElementById('chat-file-hidden-input').click()">
+						<i class="bi bi-paperclip fs-5 m-0"></i>
+					</button>
+				</div>
+
+				<div class="col-grow flex-grow-1">
+					<input type="text" name="message_text" id="chat-message-input-field" class="form-control form-control-sm border-secondary-subtle p-2 px-3 small" placeholder="Напишите рабочее сообщение или прикрепите документы...">
+				</div>
+				
+				<div class="col-auto">
+					<button type="submit" class="btn btn-sm btn-primary px-4 py-2 fw-bold shadow-2xs">
+						<i class="bi bi-send-fill me-1"></i> Отправить
+					</button>
+				</div>
+			</form>
+		</div>
+
+    </div>
+</div>
+{% endblock %}

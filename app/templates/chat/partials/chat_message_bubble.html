@@ -1,0 +1,79 @@
+<div class="d-flex justify-content-start mb-3 animate-fade-in chat-message-bubble-row {% if current_user and msg.sender_id == current_user.id %}is-current-user{% endif %}" 
+     data-sender-id="{{ msg.sender_id }}"
+     hx-swap-oob="beforeend:#chat-history-container">
+    
+    <div class="card border-0 shadow-3xs bg-light text-dark rounded-end-3 rounded-top-3 chat-message-card-body" 
+         style="max-width: 70%; box-sizing: border-box;">
+        <div class="card-body p-2 px-3">
+            
+            <small class="text-primary fw-bold d-block mb-1 chat-sender-signature" style="font-size: 0.75rem;">
+                {{ msg.sender.last_name | e }} {{ msg.sender.first_name | e }}.
+                <span class="text-muted fw-normal font-monospace" style="font-size: 0.65rem;">[{{ msg.sender.role.value }}]</span>
+            </small>
+            
+            <!-- ОБРАБОТЧИК ВЛОЖЕНИЙ -->
+            {% if msg.file_name %}
+                <!-- Безопасное извлечение расширения файла -->
+                {% set file_ext = msg.file_name.split('.')[-1].lower() %}
+                
+                <!-- ДОБАВЛЕН ФИКС РАСШИРЕНИЯ .jfif ДЛЯ КАРТИНОК ИЗ ТЕСТА -->
+                {% if file_ext in ['jpg', 'jpeg', 'png', 'gif', 'webp', 'jfif'] %}
+                    <!-- ВАРИАНТ А: ФОТОГРАФИЯ (МЕДИА-ПРЕВЬЮ С УВЕЛИЧЕНИЕМ ПО КЛИКУ) -->
+                    <div class="position-relative overflow-hidden rounded-3 mb-2 mt-1 border shadow-3xs bg-black bg-opacity-5 d-inline-block chat-img-preview-box" style="max-width: 240px; cursor: pointer;">
+                        <img src="/chat/download/{{ msg.id }}" 
+                             class="img-fluid d-block rounded-2 opacity-95" 
+                             style="max-height: 180px; object-fit: cover;" 
+                             alt="{{ msg.file_name | e }}"
+                             data-bs-toggle="modal"
+                             data-bs-target="#modals-here"
+                             onclick="openChatImageModal(this.src, '{{ msg.file_name | e }}')">
+                        <div class="position-absolute bottom-0 start-0 w-100 p-1 px-2 bg-dark bg-opacity-50 text-white font-monospace d-flex justify-content-between align-items-center" style="font-size: 0.6rem;">
+                            <span class="text-truncate" style="max-width: 140px;">{{ msg.file_name | e }}</span>
+                            <a href="/chat/download/{{ msg.id }}" download class="text-white text-decoration-none"><i class="bi bi-download"></i></a>
+                        </div>
+                    </div>
+                {% else %}
+                    <!-- ВАРИАНТ Б: СТАНДАРТНЫЙ ДОКУМЕНТ (PDF, EXCEL И Т.Д.) -->
+                    <div class="p-2 rounded-2 mb-2 d-flex align-items-center gap-2 border shadow-3xs bg-white border-secondary-subtle text-dark chat-file-box" style="min-width: 220px;">
+                        <i class="bi bi-file-earmark-text fs-4 text-primary chat-file-icon"></i>
+                        <div class="overflow-hidden flex-grow-1">
+                            <a href="/chat/download/{{ msg.id }}" class="d-block fw-bold small text-truncate text-decoration-none text-dark hover-primary chat-file-link" title="{{ msg.file_name | e }}" target="_blank">{{ msg.file_name | e }}</a>
+                            <small class="font-monospace opacity-75 d-block text-muted" style="font-size: 0.65rem;">
+                                {% if msg.file_size < 1024 %}{{ msg.file_size }} B
+                                {% elif msg.file_size < 1048576 %}{{ (msg.file_size / 1024) | round(1) }} KB
+                                {% else %}{{ (msg.file_size / 1048576) | round(1) }} MB{% endif %}
+                            </small>
+                        </div>
+                        <a href="/chat/download/{{ msg.id }}" target="_blank" class="btn btn-xs btn-primary p-1 px-2 rounded-2"><i class="bi bi-download"></i></a>
+                    </div>
+                {% endif %}
+            {% endif %}
+
+            {% if msg.message_text %}
+                <p class="mb-1 small text-wrap text-break m-0 pt-1" style="line-height: 1.4; white-space: normal;">{{ msg.message_text | e }}</p>
+            {% endif %}
+            
+            <div class="d-flex align-items-center justify-content-end gap-1 font-monospace text-muted mt-1" style="font-size: 0.65rem;">
+                <!-- Время отправки -->
+                <span>{{ msg.created_at.strftime('%H:%M') if msg.created_at else '—' }}</span>
+                
+                <!-- 
+                  БЛОК ГАЛОЧЕК СЭД-СТАТУСА: Отображается ТОЛЬКО на ваших личных сообщениях.
+                  id="msg-check-{{ msg.id }}" нужен для асинхронной подмены цвета галочек через WebSocket!
+                -->
+                <span id="msg-check-{{ msg.id }}" class="chat-status-ticks-zone ms-1">
+                        {% if msg.status.name == 'SENT' %}
+                            <!-- Одна галочка (Отправлено) -->
+                            <i class="bi bi-check text-white-50 fs-6" title="Отправлено на сервер"></i>
+                        {% elif msg.status.name == 'DELIVERED' %}
+                            <!-- Две серые галочки (Доставлено на устройства) -->
+                            <i class="bi bi-check-all text-white-50 fs-6" title="Доставлено получателям"></i>
+                        {% elif msg.status.name == 'READ' %}
+                            <!-- Две зеленые галочки (Прочитано сотрудниками) -->
+                            <i class="bi bi-check-all text-success-bright fs-6 fw-bold" title="Прочитано коллегами"></i>
+                        {% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,13 @@
+<!-- app\templates\partials\modal_document_reject_reason.html -->
+<div class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full id='modal'">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <h3 class="text-lg font-bold text-gray-900 mb-4">Укажите причину отказа</h3>
+        <form hx-post="/documents/{{ doc_id }}/reject" hx-target="#document-flow-container" hx-swap="innerHTML" hx-on::after-request="document.getElementById('modal').remove()">
+            <textarea name="comment" required class="w-full p-2 border rounded mb-4" placeholder="Например: Неверно указана сумма спецификации..."></textarea>
+            <div class="flex justify-end space-x-2">
+                <button type="button" class="bg-gray-200 px-4 py-2 rounded text-sm" onclick="this.closest('.fixed').remove()">Отмена</button>
+                <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded text-sm font-semibold">Отклонить документ</button>
+            </div>
+        </form>
+    </div>
+</div>

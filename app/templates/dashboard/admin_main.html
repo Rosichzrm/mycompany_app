@@ -1,52 +1,65 @@
+<!-- app/templates/dashboard/admin_main.html -->
 {% extends "base.html" %}
 
-{% block title %}Главная | Панель Администратора{% endblock %}
+{% block title %}Консоль Администратора | {{ global_branding().title }}{% endblock %}
 
 {% block content %}
 <div class="mb-4">
-    <h2 class="fw-bold text-dark m-0"><i class="bi bi-cpu-fill text-primary me-2"></i>Консоль управления Администратора</h2>
-    <p class="text-muted small">Инженерный мониторинг и системные задачи ERP</p>
+    <h2 class="fw-bold text-dark m-0">
+        <i class="bi bi-cpu-fill text-primary me-2"></i>Консоль управления Администратора
+    </h2>
+    <p class="text-muted small m-0">Инженерный мониторинг, сквозной аудит безопасности и системные задачи ERP-системы.</p>
 </div>
 
-<!-- БЛОК: ПОЛЕ ЗАДАЧ НА ИСПОЛНЕНИЕ -->
-<div class="row">
-    <div class="col-xl-8 col-12">
-        <div class="card border-0 shadow-sm p-4 bg-white rounded-3">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold m-0 text-secondary text-uppercase small" style="letter-spacing: 0.5px;">
-                    <i class="bi bi-journal-check text-success me-2"></i>Документы на подпись и проводку ({% if tasks %}{{ tasks | length }}{% else %}0{% endif %})
-                </h5>
-                <span class="badge bg-danger bg-opacity-10 text-danger font-monospace">Требует акцепта</span>
+<!-- НАЧАЛО СЕТКИ: ИСПОЛЬЗУЕМ КЛАССЫ СЕТКИ БЕЗ СБОЕВ -->
+<div class="d-flex flex-column flex-xl-row gap-3 mb-4 w-100" style="min-width: 0;">
+    
+    <!-- ЛЕВАЯ СТОРОНА: ТАСК-ЦЕНТР И НАЗНАЧЕНИЯ (8 колонок из 12) -->
+    <div class="col-xl-9 col-13">
+        <div class="d-flex flex-column gap-3">
+            
+            <!-- БЛОК 1: ДОКУМЕНТЫ НА ПОДПИСЬ -->
+            <div class="card border-0 shadow-sm p-4 bg-white rounded-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0 text-secondary text-uppercase small" style="letter-spacing: 0.5px;">
+                        <i class="bi bi-journal-check text-success me-2"></i>Документы на подпись и проводку ({% if tasks %}{{ tasks | length }}{% else %}0{% endif %})
+                    </h5>
+                    <span class="badge bg-danger bg-opacity-10 text-danger font-monospace">Требует акцепта</span>
+                </div>
+                
+                <div class="d-flex flex-column gap-3" 
+                     id="pending-requests-container"
+                     hx-get="/dashboard/tasks/refresh"
+                     hx-trigger="updateTaskCenter from:body"
+                     hx-swap="innerHTML">
+                     {% include "admin/partials/task_center_list.html" %}
+                </div>
             </div>
-            <div class="d-flex flex-column gap-3" 
-				 id="admin-task-field"
-				 hx-get="/dashboard/tasks/refresh"
-				 hx-trigger="updateTaskCenter from:body"
-				 hx-swap="innerHTML">
-				 <!-- Сюда при первой загрузке встанет список всех карточек -->
-				{% include "partials/task_center_list.html" %}
-			</div>
+
+            <!-- БЛОК 2: ОРКЕСТРАТОР ДИНАМИЧЕСКИХ ВИДЖЕТОВ (Сюда встанут Мои назначения и т.д.) -->
+            <div class="w-100">
+                {% include "admin/partials/widgets_orchestrator.html" %}
+            </div>
+
         </div>
     </div>
     
-    <!-- Боковая панель быстрых метрик админа -->
-    <div class="col-xl-4 col-12 mt-4 mt-xl-0">
-        <div class="card border-0 shadow-sm p-4 bg-light bg-opacity-50 h-100">
-            <h6 class="fw-bold text-dark mb-3">Инструменты админа</h6>
-            <a href="/admin/employees" class="btn btn-sm btn-outline-dark w-100 text-start mb-2"><i class="bi bi-people me-2"></i>Сотрудники компании</a>
-            <a href="/admin/departments" class="btn btn-sm btn-outline-dark w-100 text-start mb-2"><i class="bi bi-diagram-3 me-2"></i>Отделы и структура</a>
+    <!-- ПРАВАЯ СТОРОНА: ИНСТРУМЕНТЫ АДМИНИСТРАТОРА (4 колонки из 12) -->
+    <div class="col-xl-3 col-13">
+        <div class="card border-0 shadow-sm p-4 bg-light bg-opacity-50 h-100 rounded-3">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-tools me-1"></i> Инструменты администратора</h6>
+            <a href="/admin/employees" class="btn btn-sm btn-outline-dark w-100 text-start mb-2 py-2"><i class="bi bi-people me-2"></i>Сотрудники компании</a>
+            <a href="/admin/departments" class="btn btn-sm btn-outline-dark w-100 text-start mb-2 py-2"><i class="bi bi-diagram-3 me-2"></i>Отделы и структура</a>
             
-            <!-- НОВАЯ КНОПКА: Конструктор главных страниц виджетов -->
-            <a href="/dashboard/manage" class="btn btn-sm btn-primary w-100 text-start mb-3 shadow-sm">
+            <a href="/dashboard/manage/roles-widgets" class="btn btn-sm btn-primary w-100 text-start mb-3 py-2 shadow-sm fw-semibold">
                 <i class="bi bi-gear-fill me-2"></i>Конструктор главных страниц
             </a>
             
-            <a href="/reports/monthly-stock?year=2026&month=5" class="btn btn-sm btn-success w-100 text-start">
-                <i class="bi bi-file-earmark-excel me-2"></i>Скачать отчет за Май
+            <a href="/reports/monthly-stock?year={{ get_now().year }}&month={{ get_now().month }}" class="btn btn-sm btn-success w-100 text-start py-2">
+                <i class="bi bi-file-earmark-excel me-2"></i>Скачать отчет за текущий месяц
             </a>
         </div>
     </div>
-	<!-- Единственная строчка для вывода всех разрешенных виджетов сотрудника -->
-	{% include "dashboard/widgets/widgets_orchestrator.html" %}
+
 </div>
 {% endblock %}

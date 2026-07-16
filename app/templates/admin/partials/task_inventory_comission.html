@@ -1,0 +1,69 @@
+<!-- app/templates/admin/partials/task_inventory_comission.html -->
+<!-- 
+  ФИКС: Карточка переведена из ошибочного режима формы ввода в режим 
+  полноценного интерактивного акцепта и подписания созданного приказа!
+-->
+<div class="card-body p-4 bg-white" id="task-card-order-{{ task.id }}">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+            <span class="badge font-monospace text-uppercase mb-2" 
+                  style="font-size: 0.7rem; color: #6f42c1; background-color: rgba(111, 66, 193, 0.1);">
+                Канцелярия / СЭД
+            </span>
+            <h5 class="fw-bold text-dark mb-1">
+                <i class="bi bi-file-earmark-pdf-fill text-purple me-2"></i>Утверждение состава инвентаризационной комиссии
+            </h5>
+            <p class="text-muted small m-0">
+                Документ: <strong class="text-dark">Приказ {{ task.order_number | e }}</strong> от <span class="font-monospace text-dark fw-bold">{{ task.order_date.strftime('%d.%m.%Y') if task.order_date else '—' }}</span>
+            </p>
+        </div>
+        <i class="bi bi-mailbox2 text-purple fs-3"></i>
+    </div>
+
+    <!-- Информационный блок спецификации приказа (Кадровый состав) -->
+    <div class="p-3 bg-light bg-opacity-75 rounded-3 mb-3 border border-light-subtle shadow-3xs small">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="text-secondary small mb-0.5">Председатель комиссии:</div>
+                <strong class="text-dark"><i class="bi bi-person-fill text-secondary me-1"></i>{{ task.chairman.last_name | e }} {{ task.chairman.first_name | e }}.</strong>
+            </div>
+            <div class="col-md-6">
+                <div class="text-secondary small mb-0.5">Целевой объект аудита:</div>
+                <strong class="text-primary"><i class="bi bi-building me-1"></i>«{{ task.warehouse.name | e }}»</strong>
+            </div>
+            <div class="col-12 border-top border-secondary-subtle pt-2 mt-2">
+                <div class="text-secondary small mb-1">Члены комиссии (ID сотрудников):</div>
+                <span class="badge bg-white text-secondary border font-monospace px-2 py-1 shadow-3xs">{{ task.commission_members | e }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПАНЕЛЬ КОНТЕКСТНОГО УПРАВЛЕНИЯ ВОРКФЛОУ ПРИКАЗА -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 border-top border-light">
+        <!-- Ссылка на скачивание прикрепленной скан-копии Диадок -->
+        <a href="/{{ task.scan_path | e }}" target="_blank" class="btn btn-sm btn-outline-purple fw-semibold rounded-2 py-1.5 px-3">
+            <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Посмотреть скан приказа
+        </a>
+        
+        <div class="d-flex gap-2">
+            <!-- Отклонение приказа с вызовом модального окна причин -->
+            <button class="btn btn-sm btn-outline-danger fw-semibold rounded-2 py-1.5 px-3"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modals-here"
+                    hx-get="/documents/{{ task.id }}/reject-modal?type=order"
+                    hx-target="#modal-content"
+                    hx-swap="innerHTML">
+                <i class="bi bi-x-circle me-1"></i> Отклонить приказ
+            </button>
+            
+            <!-- Окончательный акцепт приказа руководством -->
+            <button class="btn btn-sm btn-dark fw-bold rounded-2 py-1.5 px-4 shadow-2xs"
+                    hx-post="/inventory/orders/{{ task.id }}/approve"
+                    hx-target="#task-card-order-{{ task.id }}"
+                    hx-swap="delete"
+                    hx-confirm="Вы уверены, что хотите утвердить состав комиссии по приказу {{ task.order_number | e }}? Объект будет передан на исполнение кладовщикам.">
+                <i class="bi bi-check-lg me-1"></i> Утвердить состав
+            </button>
+        </div>
+    </div>
+</div>

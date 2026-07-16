@@ -1,0 +1,82 @@
+<!-- app/templates/storage/partials/modal_remove_stock.html -->
+
+<!-- 
+  ФИКС КАРКАСА: Удален лишний дублирующийся тег <div class="modal-content">.
+  Разметка теперь бесшовно внедряется внутрь сквозного контейнера #modal-content из base.html.
+-->
+<div class="modal-header border-0 pb-0 bg-light rounded-top-3 p-3">
+    <h5 class="modal-title fw-bold text-dark">
+        <i class="bi bi-file-earmark-x text-danger me-2"></i>Оформление Акта списания ТМЦ
+    </h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+</div>
+
+<!-- Контейнер для вывода ошибок валидации и прав доступа с бэкенда (цель для HX-Retarget) -->
+<div id="remove-stock-error" class="px-3 pt-2"></div>
+
+<!-- 
+  Асинхронная форма отправки параметров акта списания.
+  При успешном ответе (HTTP 200) форма сбрасывается и генерирует событие закрытия closeModal.
+-->
+<form hx-post="/materials/remove-stock/{{ material.id }}" 
+      hx-target="#materials-grid" 
+      hx-swap="innerHTML"
+      hx-on::after-request="
+        if(event.detail.successful) {
+            this.reset();
+            document.body.dispatchEvent(new CustomEvent('closeModal'));
+        }
+      ">
+    <div class="modal-body p-4 bg-white">
+        <!-- Справочная информация о материале (Защита от XSS фильтром |e) -->
+        <div class="mb-3 p-3 bg-light bg-opacity-75 rounded-3 small text-secondary border border-secondary-subtle shadow-3xs">
+            <div class="mb-1"><strong>Номенклатурная позиция:</strong> <span class="text-dark fw-bold">{{ material.name | e }}</span></div>
+            <div><strong>Базовая единица измерения:</strong> <span class="badge bg-white text-dark border font-monospace ms-1">{{ material.unit | e }}</span></div>
+        </div>
+
+        <!-- Реквизиты Акта списания -->
+        <div class="row g-2 mb-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary mb-1">№ Акта списания:</label>
+                <input type="text" name="act_number" class="form-control form-control-sm border-secondary-subtle font-monospace" placeholder="Напр: АКТ-2026/14" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary mb-1">Причина / Обоснование:</label>
+                <select name="reason" class="form-select form-select-sm border-secondary-subtle" required>
+                    <option value="Брак">Производственный брак / Дефект</option>
+                    <option value="Расход на объект">Выдача в производство на объект ПТО</option>
+                    <option value="Истек срок">Истечение срока годности / Порча</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary mb-1">С какого склада произвести списание:</label>
+            <select name="warehouse_id" class="form-select form-select-sm border-secondary-subtle font-monospace" required>
+                {% for stock in material.stocks if stock.amount > 0 %}
+                <option value="{{ stock.warehouse_id }}">
+                    {{ stock.warehouse.name | e }} (Доступно: {{ stock.amount | round(2) }} {{ material.unit | e }})
+                </option>
+                {% else %}
+                <option value="" disabled selected>🚫 Физические остатки на складах отсутствуют</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-0">
+            <label class="form-label small fw-semibold text-secondary mb-1">Количество для списания ({{ material.unit | e }}):</label>
+            <div class="input-group">
+                <input type="number" name="amount" step="0.01" min="0.01" class="form-control border-secondary-subtle p-2 font-monospace text-danger fw-bold" placeholder="0.00" required>
+                <span class="input-group-text bg-light text-muted font-monospace">{{ material.unit | e }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-footer border-0 bg-light rounded-bottom-3 p-3 justify-content-end gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary px-3 mb-0" data-bs-dismiss="modal">Отмена</button>
+        <button type="submit" class="btn btn-sm btn-danger px-4 mb-0 d-inline-flex align-items-center fw-bold shadow-2xs">
+            <span class="htmx-indicator spinner-border spinner-border-sm me-2" role="status"></span>
+            <i class="bi bi-check-lg me-1"></i> Утвердить и Списать ТМЦ
+        </button>
+    </div>
+</form>

@@ -7,16 +7,17 @@ my_app/
 │   │   ├── database.py                 # Загружает окружение, получает URL базы данных, Асинхронный движок, Фабрика асинхронных сессий, Асинхронный генератор для FastAPI (get_db)
 │   │   ├── security.py                 # Проверка авторизации и ролей (hash_password, verify_password, create_access_token, _unauthorized, get_current_user, role_required)
 │   │   ├── seeds.py                    # (run_system_seeds, СИД СУПЕР-АДМИНИСТРАТОРА, СИСТЕМНЫХ ВИДЖЕТОВ, ГЛОБАЛЬНЫХ НАСТРОЕК СИСТЕМЫ)
-│   │   └── templates.py                # Конфигурация шаблонизатора Jinja2 (get_global_branding)
+│   │   └── templates.py                # Конфигурация шаблонизатора Jinja2 (fetch_global_branding_sync, inject_global_task_badge)
 │   │
 │   ├── models/                         # ORM-модели базы данных (SQLAlchemy)
 │   │   ├── __init__.py                 # Base, Department, Employee, Project, Task, LeaveRequest, Timesheet, Material, Warehouse, Stock, MaterialTransaction, WarehouseDeleteRequest, __all__
+│   │   ├── attachment.py               # Единая полиморфная связь файлов (класс Attachment)
+│   │   ├── audit.py                    # Модель AuditLog (Журнал системного аудита безопасности)
+│   │   ├── base.py                     # Модель TimestampMixin
 │   │   ├── company.py                  # Модели Employee (Сотрудники), UserRole (Enum ролей), Department, SystemSetting
 │   │   ├── warehouse.py                # Модели Warehouse, Material, Stock, WarehouseDeleteRequest, MaterialTransaction, WriteOffReason (Причины списания)
 │   │   ├── inventory.py                # Модели InventorySession (Ведомости), InventoryOrder (Приказы комиссии), inventory_commission, InventoryItem
 │   │   ├── dashboard.py                # Модель DashboardWidget (Виджеты), UserWidgetPlacement (Не доработанная индивидуальные виджеты)
-│   │   ├── base.py                     # Модель TimestampMixin
-│   │   ├── audit.py                    # Модель AuditLog (Журнал системного аудита безопасности)
 │   │   ├── project_tasks.py            # Модель задач TaskStatu, TaskPriority, ProjectType, FileCategory, Project, ProjectFile, Task (Логика не до деланная)
 │   │   └── leaveRequest_timeSheet.py   # LeaveRequest, Timesheet (Логика не до деланная)
 │   │

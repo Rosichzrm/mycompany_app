@@ -1,0 +1,52 @@
+<!-- app/templates/auth_hr/manage_employees.html -->
+{% extends "base.html" %}
+
+<!-- Интегрировали in-memory кэш брендинга в тег title страницы -->
+{% block title %}Управление сотрудниками | {{ global_branding().title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="card glass-card border-0 p-4 bg-white shadow-sm rounded-3">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex align-items-center">
+                <div class="bg-primary bg-opacity-10 p-2 rounded-3 me-3">
+                    <i class="bi bi-people-fill text-primary fs-4"></i>
+                </div>
+                <h4 class="mb-0 fw-bold text-dark">Управление учетными записями сотрудников</h4>
+            </div>
+            <a href="/auth/register" class="btn btn-primary px-3 fw-semibold shadow-2xs">
+                <i class="bi bi-person-plus-fill me-1"></i> Завести сотрудника
+            </a>
+        </div>
+        
+        <hr class="text-muted">
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle border-0 small">
+                <thead class="table-light text-secondary small">
+                    <tr>
+                        <th class="border-0 rounded-start py-3">Сотрудник (ФИО)</th>
+                        <th class="border-0 py-3">Имя пользователя</th>
+                        <th class="border-0 py-3">Системная Роль</th>
+                        <th class="border-0 py-3">Подразделение (Отдел)</th>
+                        <th class="border-0 text-center py-3">Статус активности</th>
+                        <th class="border-0 rounded-end text-center py-3">Действия</th>
+                    </tr>
+                </thead>
+                <!-- 
+                  ФИКС ЗАЦИКЛИВАНИЯ: hx-target теперь строго указывает на уникальный ID #employees-tbody.
+                  Раз в 10 секунд HTMX бесшумно запрашивает у роутера свежие строки и производит замену.
+                -->
+                <tbody id="employees-tbody"
+                       hx-get="/admin/employees/table" 
+                       hx-trigger="every 10s" 
+                       hx-target="#employees-tbody" 
+                       hx-swap="innerHTML">
+                    <!-- ФИКС: Путь изменен под будущую доменную подпапку partials -->
+                    {% include "admin/partials/employees_table_rows.html" %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

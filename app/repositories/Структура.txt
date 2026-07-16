@@ -1,0 +1,33 @@
+app/
+└── repositories/
+    ├── __init__.py               # Главный файл сборки (перенаправляет импорты)
+    ├── base.py                   # Оптимизированный BaseRepository
+    │
+    ├── auth_hr/                  # Модуль: Кадровый учет, права и авторизация
+    │   ├── __init__.py
+    │   ├── user.py               # UserRepository
+    │   └── department.py         # DepartmentRepository
+    │
+    ├── chat/                     # Модуль: Общий чат
+    │   ├── __init__.py
+    │   └── messages.py           # ChatRepository
+    │
+    ├── storage/                  # Модуль: Складские операции и ТМЦ
+    │   ├── __init__.py
+    │   ├── material.py           # MaterialRepository
+    │   ├── inventory.py          # InventoryRepository
+    │   ├── warehouse.py          # WarehouseRepository
+    │   └── warehouse_delete_request.py  # WarehouseDeleteRequestRepository
+    │
+    ├── document_flow/            # Модуль: СЭД, Таск-центр и Маршруты
+    │   ├── __init__.py
+    │   ├── document.py           # DocumentRepository
+    │   ├── workflow.py           # WorkflowRepository
+    │   └── inventory_order.py    # InventoryOrderRepository
+    │
+    └── system/                   # Модуль: Инфраструктура, проекты и аналитика
+        ├── __init__.py
+        ├── dashboard.py          # DashboardRepository
+        ├── project.py            # ProjectRepository
+        ├── settings.py           # SystemSettingRepository
+        └── task.py               # TaskRepository

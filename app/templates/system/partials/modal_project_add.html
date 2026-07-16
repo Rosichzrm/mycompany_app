@@ -1,0 +1,77 @@
+<!-- app/templates/system/partials/modal_project_add.html -->
+
+<!-- 
+  ФИКС КАРКАСА: Удален лишний дублирующийся тег <div class="modal-content">.
+  Разметка теперь бесшовно внедряется внутрь сквозного контейнера #modal-content из base.html.
+-->
+<div class="modal-header bg-primary text-white border-0 py-2.5 rounded-top-3">
+    <h5 class="modal-title fw-bold" id="newProjectModalLabel">
+        <i class="bi bi-building-add me-2"></i>Добавление строительного объекта
+    </h5>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+</div>
+
+<!-- 
+  Асинхронная форма отправки параметров проекта.
+  При успешном ответе (HTTP 200) форма сбрасывается и генерирует событие закрытия closeModal.
+-->
+<form hx-post="/pto/projects/create" 
+      hx-target="#projects-list" 
+      hx-swap="beforeend"
+      hx-on::after-request="
+        if(event.detail.successful) {
+            this.reset();
+            document.body.dispatchEvent(new CustomEvent('closeModal'));
+        }
+      ">
+    <div class="modal-body p-4 bg-white">
+        <!-- Основные данные -->
+        <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary mb-1">Наименование объекта / проекта:</label>
+            <input type="text" name="name" class="form-control border-secondary-subtle p-2 small" placeholder="Например: Цех №3, Модернизация вентиляции" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary mb-1">Строительный адрес / Локация объекта:</label>
+            <input type="text" name="address" class="form-control border-secondary-subtle p-2 small" placeholder="Например: г. Нижневартовск, Промзона">
+        </div>
+
+        <!-- РАЗДЕЛ: Договор подряда -->
+        <div class="p-3 bg-light bg-opacity-75 rounded-3 mb-3 border border-secondary-subtle shadow-3xs">
+            <h6 class="fw-bold text-dark mb-3 small text-uppercase" style="letter-spacing: 0.5px;">
+                <i class="bi bi-file-earmark-text-fill text-primary me-2"></i>Договор подряда
+            </h6>
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <label class="form-label small text-muted mb-1">Номер договора:</label>
+                    <input type="text" name="contract_number" class="form-control form-control-sm border-secondary-subtle font-monospace" placeholder="№ ДГ-2026/05">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small text-muted mb-1">Дата договора:</label>
+                    <input type="date" name="contract_date" class="form-control form-control-sm border-secondary-subtle font-monospace">
+                </div>
+                <div class="col-12 mt-2">
+                    <label class="form-label small text-muted mb-1">Стоимость подрядных работ (руб.):</label>
+                    <input type="number" step="0.01" min="0" name="contract_price" class="form-control form-control-sm border-secondary-subtle font-monospace fw-bold text-primary" placeholder="0.00">
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary mb-1">Плановый срок сдачи объекта (Дедлайн):</label>
+            <input type="date" name="deadline" class="form-control border-secondary-subtle p-2 font-monospace small">
+        </div>
+
+        <div class="mb-0">
+            <label class="form-label small fw-semibold text-secondary mb-1">Краткое техническое описание / Примечание:</label>
+            <textarea name="description" class="form-control border-secondary-subtle p-2 small" rows="2" placeholder="Особенности объекта, критические этапы..."></textarea>
+        </div>
+    </div>
+    
+    <div class="modal-footer border-0 bg-light rounded-bottom-3 p-3 justify-content-end gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary px-4" data-bs-dismiss="modal">Отмена</button>
+        <button type="submit" class="btn btn-sm btn-primary px-4 fw-bold shadow-2xs">
+            <i class="bi bi-check-lg me-1"></i> Инициализировать проект
+        </button>
+    </div>
+</form>

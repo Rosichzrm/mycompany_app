@@ -1,0 +1,28 @@
+<!-- app/templates/dashboard/partials/material_requests.html -->
+<!-- 5. ВИДЖЕТ: ЗАЯВКИ НА МАТЕРИАЛЫ -->
+{% if widget_status and widget_status.get("material_requests_block") %}
+<!-- 
+  ФИКС: Добавлены класс widget-block, уникальный ID по роли и атрибут data-search 
+  для мгновенной фильтрации в панели управления администратора!
+-->
+<div class="card border-0 shadow-sm p-4 bg-white rounded-3 mb-4 widget-block"
+     id="block-{{ current_user.role.value }}-material_requests_block"
+     data-search="снабжение заявки на материалы оперативное согласование выдача тмц строительные объекты снабженец">
+    
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="badge bg-info bg-opacity-10 text-info font-monospace text-uppercase mb-2" style="font-size: 0.7rem;">
+                Снабжение
+            </span>
+            <h5 class="fw-bold text-dark mb-1">Заявки на материалы</h5>
+            <p class="text-muted small m-0">Оперативное согласование и выдача ТМЦ по текущим строительным объектам.</p>
+        </div>
+        <i class="bi bi-clipboard-check text-info fs-3"></i>
+    </div>
+    <div class="pt-2 border-top border-light d-flex justify-content-end">
+        <a href="/materials/requests" class="btn btn-sm btn-outline-info px-4 fw-bold d-inline-flex align-items-center">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Открыть модуль
+        </a>
+    </div>
+</div>
+{% endif %}

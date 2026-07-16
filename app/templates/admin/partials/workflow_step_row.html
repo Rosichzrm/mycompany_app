@@ -1,0 +1,24 @@
+<!-- app/templates/admin/partials/workflow_step_row.html -->
+<div class="step-row d-flex align-items-center gap-3 p-3 bg-light rounded border border-light-subtle shadow-3xs">
+    <!-- Порядковый индекс этапа, динамически вычисляемый на бэкенде или в js -->
+    <span class="text-sm fw-bold text-muted" style="min-width: 70px;">Этап {{ index }}:</span>
+    
+    <!-- ФИКС: Исправлена опечатка в классе flex-grow-1 для ровного растягивания select -->
+    <div class="flex-grow-1">
+        <select name="assigned_role" class="form-select form-select-sm border-secondary-subtle" required>
+            <option value="">-- Выберите роль согласующего сотрудника --</option>
+            {% for role in roles %}
+                <!-- Фильтр |e защищает вывод системных значений ролей от XSS уязвимостей -->
+                <option value="{{ role }}">{{ role | e }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Кнопка мгновенного удаления текущего шага из цепочки на стороне клиента -->
+    <button type="button" 
+            class="btn btn-sm btn-outline-danger border-0 p-1" 
+            title="Исключить этап из цепочки"
+            onclick="this.closest('.step-row').remove()">
+        <i class="bi bi-trash3-fill fs-5"></i>
+    </button>
+</div>

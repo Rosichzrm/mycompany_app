@@ -1,0 +1,9 @@
+<!-- app\templates\admin\employees_page.html -->
+<!-- файл-обертка для сотрудников -->
+
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4">
+    {% include "admin/employees.html" %}
+</div>
+{% endblock %}

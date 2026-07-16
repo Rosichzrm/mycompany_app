@@ -1,0 +1,9 @@
+<!-- app\templates\auth_hr\departments_page.html -->
+<!-- файл-обертка для отделов -->
+
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4">
+    {% include "admin/partials/dept_list.html" %}
+</div>
+{% endblock %}

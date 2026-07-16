@@ -1,126 +1,209 @@
+<!-- app\templates\base.html -->
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}ERP System{% endblock %}</title>
-    
-    <!-- 1. Иконки через надежное зеркало Яндекса -->
+    <!-- Интегрировали вызов глобального брендинга в тег title страницы -->
+    <title>{% block title %}{{ global_branding().title }}{% endblock %}</title>
+
+    <!-- 1. Иконки и локальные стили Bootstrap -->
     <link rel="stylesheet" href="{{ url_for('static', path='/css/bootstrap-icons.css') }}">
-    
-    <!-- 2. Локальные стили Bootstrap -->
     <link rel="stylesheet" href="{{ url_for('static', path='/css/bootstrap.min.css') }}">
     
-    <!-- 3. Ваш пользовательский CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}">
+    <!-- 2. Пользовательский CSS проекта -->
+    <!-- 1. Иконки и базовый Bootstrap -->
+	<link rel="stylesheet" href="{{ url_for('static', path='/css/bootstrap-icons.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', path='/css/bootstrap.min.css') }}">
 
-    <!-- 4. Локальный HTMX (в голове, чтобы работал сразу) -->
+	<!-- 2. МОДУЛЬНАЯ ДИЗАЙН-СИСТЕМА ПРОЕКТА (Clean Frontend) -->
+	<link rel="stylesheet" href="{{ url_for('static', path='/css/variables.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', path='/css/layout.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', path='/css/components.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', path='/css/htmx-vendor.css') }}">
+
+    <!-- 3. Локальный HTMX (в голове, для мгновенного перехвата событий) -->
     <script src="{{ url_for('static', path='/js/htmx.min.js') }}"></script>
 </head>
-<body>
+<body class="d-flex min-vh-100 vw-100 overflow-x-hidden m-0 p-0">
 
-	<aside class="sidebar d-flex flex-column p-3 bg-light" style="width: 280px; height: 100vh;">
-		<a href="" class="d-flex align-items-center mb-3 text-decoration-none">
-			<span class="fs-4 fw-bold me-4">ЮМС App</span>
-		</a>
-		<hr>
-		<ul class="nav nav-pills flex-column mb-auto">
-			<!-- Общие разделы для всех авторизованных -->
-			<li class="nav-item">
-				<a href="/dashboard" class="nav-link">
-					<i class="bi bi-house-door me-2"></i> Главная
-				</a>
-			</li>
-
-			<!-- Раздел ПТО -->
-			{% if current_user.role.value in ['SUPER_ADMIN', 'CHIEF_ENGINEER', 'PTO_HEAD', 'PTO_ENGINEER'] %}
-			<li>
-				<a href="/pto/tasks" class="nav-link">
-					<i class="bi bi-journal-check me-2"></i> Наряды и графики
-				</a>
-			</li>
-			{% endif %}
-
-			<!-- Раздел Склад и Снабжение -->
-			{% if current_user.role.value in ['SUPER_ADMIN', 'WAREHOUSE_KEEPER', 'SUPPLY_OFFICER'] %}
-			<li>
-				<a href="/materials" class="nav-link">
-					<i class="bi bi-box-seam me-2"></i> Склад (ТМЦ)
-				</a>
-			</li>
-			{% endif %}
-
-			<!-- Раздел Бухгалтерия и Кадры -->
-			{% if current_user.role.value in ['SUPER_ADMIN', 'ACCOUNTANT', 'CLERK'] %}
-			<li>
-				<a href="/hr/documents" class="nav-link">
-					<i class="bi bi-file-earmark-person me-2"></i> Кадры и Документы
-				</a>
-			</li>
-			{% endif %}
-
-			<!-- Панель управления только для ОДНОГО админа -->
-			{% if current_user.role.value == 'SUPER_ADMIN' %}
-			<hr>
-			<div class="px-3 mb-2">
-				<span class="text-uppercase small fw-bold text-muted" style="letter-spacing: 1px;">
-					Администрирование
+    <aside class="sidebar d-flex flex-column p-3 bg-light" style="width: 280px; height: 100vh;">
+        <div class="sidebar-header d-flex align-items-center justify-content-center text-center p-3 w-100">
+			<a href="/dashboard" class="text-decoration-none text-dark mw-100">
+				<!-- ФИКС: Заменили fs-4 на компактный и лаконичный класс fs-6, добавив явное центрирование -->
+				<span class="fs-6 fw-bold text-primary text-center d-block text-truncate px-1" title="{{ global_branding().title }}">
+					{{ global_branding().title }}
 				</span>
-			</div>
-			<li>
-				<a href="/admin/settings" class="nav-link">
-					<i class="bi bi-gear-fill me-2"></i> Настройка программы
+			</a>
+		</div>
+		<hr class="my-1 opacity-25">
+        <ul class="nav nav-pills flex-column mb-auto">
+            
+            <!-- Общие разделы для всех авторизованных сотрудников -->
+            <li class="nav-item">
+                <a href="/dashboard" class="nav-link {% if request.url.path.startswith('/dashboard') and not 'manage' in request.url.path %}active{% endif %}">
+                    <i class="bi bi-house-door me-2"></i> Главная
+                </a>
+            </li>
+			<!-- ФИКС: ВКЛЮЧЕНИЕ ЧАТА В САЙДБАР (Синхронизирован с остальными кнопками) -->
+			<li class="nav-item">
+				<a href="/chat" class="nav-link {% if request.url.path == '/chat' %}active{% endif %}">
+					<i class="bi bi-chat-left-text-fill me-2 text-primary"></i> <span>Рабочий чат</span>
 				</a>
 			</li>
-			<!-- <li class="nav-item"> -->
-				<!-- Кнопка конструктора главных страниц со стилизацией под ваше меню -->
-				<!-- <a class="nav-link fw-semibold font-monospace small text-warning" href="/dashboard/manage"> -->
-					<!-- <i class="bi bi-sliders text-warning me-2"></i>Конструктор страниц -->
-				<!-- </a> -->
-			<!-- </li> -->
-			<li>
-				<a href="/admin/employees" class="nav-link">
-					<i class="bi bi-people-fill me-2"></i> Настройка Сотрудники
-				</a>
+            <!-- Раздел ПТО (Производственно-технический отдел) -->
+            {% if current_user.role.name in ['SUPER_ADMIN', 'CHIEF_ENGINEER', 'PTO_HEAD', 'PTO_ENGINEER'] %}
+            <li>
+                <a href="/pto/projects/tasks" class="nav-link {% if '/pto/' in request.url.path %}active{% endif %}">
+                    <i class="bi bi-journal-check me-2"></i> Наряды и графики
+                </a>
+            </li>
+            {% endif %}
+
+            <!-- Раздел Склад и Материальное Снабжение ТМЦ -->
+            {% if current_user.role.name in ['SUPER_ADMIN', 'WAREHOUSE_KEEPER', 'SUPPLY_OFFICER'] %}
+            <li>
+                <a href="/materials" class="nav-link {% if request.url.path == '/materials' %}active{% endif %}">
+                    <i class="bi bi-box-seam me-2"></i> Склад (ТМЦ)
+                </a>
+            </li>
+            {% endif %}
+
+            <!-- Раздел Документооборота СЭД -->
+            <li class="nav-item mt-2">
+				<!-- Интерактивная кнопка-заголовок -->
+				<button class="btn nav-link w-100 text-start d-flex align-items-center justify-content-between text-muted fw-bold py-2 collapsed" 
+						type="button"
+						data-bs-toggle="collapse" 
+						data-bs-target="#collapseDocsMenu" 
+						aria-expanded="{% if '/documents/' in request.url.path or request.url.path == '/documents/create' %}true{% else %}false{% endif %}" 
+						aria-controls="collapseDocsMenu"
+						style="font-size: 0.9rem; letter-spacing: 0.5px; background: transparent !important; border: none;">
+					<span><i class="bi bi-folder-symlink me-1"></i> Документооборот</span>
+					<i class="bi bi-chevron-down collapse-chevron-icon transition-all" style="font-size: 0.75rem;"></i>
+				</button>
+				
+				<!-- Анимированный контейнер подменю -->
+				<!-- Класс 'show' автоматически подставится Jinja2, если пользователь находится внутри этого раздела! -->
+				<div class="collapse {% if '/documents/' in request.url.path or request.url.path == '/documents/create' %}show{% endif %}" id="collapseDocsMenu">
+					<ul class="nav nav-pills flex-column gap-1 ps-2 mt-1 border-start ms-3 border-light-subtle">
+						<li>
+							<a href="/documents/create" class="nav-link {% if request.url.path == '/documents/create' %}active{% endif %} py-1.5" style="font-size: 0.85rem;">
+								<i class="bi bi-file-earmark-arrow-up-fill me-2"></i> Отправка сканов
+							</a>
+						</li>
+						<li>
+							<a href="/documents/task-center" class="nav-link d-flex justify-content-between align-items-center {% if request.url.path == '/documents/task-center' %}active{% endif %} py-1.5" style="font-size: 0.85rem;">
+								<div><i class="bi bi-mailbox me-2"></i> Входящие / СЭД</div>
+								<span id="task-badge-counter" class="badge bg-danger rounded-pill ms-auto {% if not task_badge or task_badge == 0 %}d-none{% endif %}" style="font-size: 0.65rem; padding: 0.25em 0.5em;">
+									{{ task_badge }}
+								</span>
+							</a>
+						</li>
+					</ul>
+				</div>
 			</li>
-			<li>
-				<a href="/admin/departments" class="nav-link">
-					<i class="bi bi-diagram-3-fill me-2"></i> Настройка Отделы
-				</a>
-			</li>
-			<li>
-				<a href="/admin/audit-logs" class="nav-link">
-					<i class="bi bi-clock-history me-2"></i> История операций
-				</a>
+
+
+            <!-- ========================================================================= -->
+			<!-- СВОРАЧИВАЕМЫЙ РАЗДЕЛ: АДМИНИСТРИРОВАНИЕ (Только для SUPER_ADMIN)          -->
+			<!-- ========================================================================= -->
+			{% if current_user.role.name == 'SUPER_ADMIN' %}
+			<li class="nav-item mt-2">
+				<!-- Интерактивная кнопка-заголовок -->
+				<button class="btn nav-link w-100 text-start d-flex align-items-center justify-content-between text-muted fw-bold py-2 collapsed" 
+						type="button"
+						data-bs-toggle="collapse" 
+						data-bs-target="#collapseAdminMenu" 
+						aria-expanded="{% if '/admin/' in request.url.path or 'roles-widgets' in request.url.path %}true{% else %}false{% endif %}" 
+						aria-controls="collapseAdminMenu"
+						style="font-size: 0.9rem; letter-spacing: 0.5px; background: transparent !important; border: none;">
+					<span><i class="bi bi-shield-lock me-1"></i> Администрирование</span>
+					<i class="bi bi-chevron-down collapse-chevron-icon transition-all" style="font-size: 0.75rem;"></i>
+				</button>
+				
+				<!-- Анимированный контейнер подменю -->
+				<div class="collapse {% if '/admin/' in request.url.path or 'roles-widgets' in request.url.path %}show{% endif %}" id="collapseAdminMenu">
+					<ul class="nav nav-pills flex-column gap-1 ps-2 mt-1 border-start ms-3 border-light-subtle">
+						<li>
+							<a href="/dashboard/manage/roles-widgets" class="nav-link {% if 'roles-widgets' in request.url.path %}active{% endif %} py-1.5" style="font-size: 0.85rem;">
+								<i class="bi bi-sliders2 me-2"></i> Конструктор СЭД
+							</a>
+						</li>
+						<li>
+							<a href="/admin/employees" class="nav-link {% if request.url.path == '/admin/employees' %}active{% endif %} py-1.5" style="font-size: 0.85rem;">
+								<i class="bi bi-people-fill me-2"></i> Сотрудники
+							</a>
+						</li>
+						<li>
+							<a href="/admin/departments" class="nav-link {% if request.url.path == '/admin/departments' %}active{% endif %} py-1.5" style="font-size: 0.85rem;">
+								<i class="bi bi-diagram-3-fill me-2"></i> Отделы и структура
+							</a>
+						</li>
+						<li>
+							<a href="/admin/audit-logs" class="nav-link {% if request.url.path == '/admin/audit-logs' %}active{% endif %} py-1.5" style="font-size: 0.85rem;">
+								<i class="bi bi-clock-history me-2"></i> История операций
+							</a>
+						</li>
+					</ul>
+				</div>
 			</li>
 			{% endif %}
-		</ul>
+        </ul>
 
-		<!-- Кнопка выхода внизу -->
-		<div class="mt-auto">
-			<hr>
-			<button hx-post="/auth/logout" hx-target="body" class="btn btn-outline-danger w-100">
-				<i class="bi bi-box-arrow-right me-2"></i> Выход
-			</button>
-		</div>
-	</aside>
-    <main class="main-content">
-        {% block content %}{% endblock %}
-    </main>
-	<!-- 5. Контейнер для модалок  -->
-	<div id="modals-here" class="modal fade" tabindex="-1" aria-labelledby="modalsLabel" aria-hidden="true">
-		<div class="modal-dialog modal-dialog-centered modal-xl">
-			<div class="modal-content" id="modal-content">
-				<!-- Сюда HTMX вставит содержимое partials/modal_warehouse_delete_request.html -->
-			</div>
-		</div>
-	</div>
+        <!-- Кнопка асинхронного выхода из системы -->
+        <div class="mt-auto">
+            <hr>
+            <button hx-post="/auth/logout" hx-target="body" class="btn btn-outline-danger w-100">
+                <i class="bi bi-box-arrow-right me-2"></i> Выход
+            </button>
+        </div>
+    </aside>
 
-    <!-- 6. Скрипты в конце тела (для скорости загрузки) -->
+    <!-- Основной рабочий контент страниц -->
+    <div class="d-flex flex-column flex-grow-1 min-w-0 w-100">
+        
+        <!-- НОВАЯ МОБИЛЬНАЯ ШАПКА С КНОПКОЙ-ГАМБУРГЕРОМ -->
+        <header class="d-lg-none bg-white border-bottom p-3 d-flex align-items-center justify-content-between sticky-top w-100">
+            <button class="btn btn-sm btn-outline-secondary px-2 py-1" onclick="toggleMobileSidebar(event)">
+                <i class="bi bi-list fs-4 m-0"></i>
+            </button>
+            <span class="fw-bold text-primary small font-monospace">{{ global_branding().title }}</span>
+            <div style="width: 38px;"></div> <!-- Распорка для идеального центрирования названия -->
+        </header>
+
+        <!-- Подложка-затемнение для закрытия сайдбара тапом по экрану смартфона -->
+        <div id="sidebar-backdrop" class="sidebar-backdrop d-none" onclick="toggleMobileSidebar(event)"></div>
+
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Глобальный сквозной контейнер модальных окон Bootstrap -->
+    <div id="modals-here" class="modal fade" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content" id="modal-content">
+                <!-- Сюда HTMX динамически инжектирует внутренности модалок -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Статические скрипты в конце тела для высокой скорости рендеринга -->
     <script src="{{ url_for('static', path='/js/bootstrap.bundle.min.js') }}"></script>
-    <script src="{{ url_for('static', path='/js/main.js') }}"></script>
-	<script src="{{ url_for('static', path='/js/warehouses.js') }}"></script>
-	<script src="{{ url_for('static', path='/js/widgets.js') }}"></script>
-	{% block scripts %}{% endblock %}
+    <script>
+        // Глобальный ID авторизованного пользователя для Real-Time контура чата
+        window.CURRENT_USER_ID = {{ current_user.id if current_user else 0 }};
+    </script>
+    <!-- Обновили суффикс версии до v=2.5 для принудительного сброса кэша плагина сокетов! -->
+    <script src="{{ url_for('static', path='/js/ws.js') }}?v=2.5"></script>
+    
+    <!-- 🚀 СТРОГИЙ ФИКС КЭША: Поменяли версию v=2.2 на v=2.3 для принудительного сброса памяти браузера! -->
+    <script src="{{ url_for('static', path='/js/main.js') }}?v=2.3"></script>
+    
+    <script src="{{ url_for('static', path='/js/sed-workflow.js') }}"></script>
+    <script src="{{ url_for('static', path='/js/warehouses.js') }}"></script>
+    <script src="{{ url_for('static', path='/js/widgets.js') }}"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

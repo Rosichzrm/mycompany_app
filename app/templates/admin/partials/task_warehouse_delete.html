@@ -1,0 +1,216 @@
+<!-- app/templates/admin/partials/task_warehouse_delete.html -->
+
+<!-- ДИНАМИЧЕСКАЯ ШАПКА КАРТОЧКИ В ЗАВИСИМОСТИ ОТ ТИПА ДОКУМЕНТА СЭД -->
+<div class="card-header d-flex justify-content-between align-items-center border-0 p-3 
+     {% if task.document_type == 'RESTORE_WAREHOUSE' %}bg-success-subtle text-success-emphasis
+     {% elif task.document_type == 'NEW_WAREHOUSE' %}bg-info-subtle text-info-emphasis
+     {% elif task.document_type == 'ACT_WRITE_OFF' %}bg-warning-subtle text-warning-emphasis
+     {% else %}bg-danger-subtle text-danger-emphasis{% endif %}">
+
+    <div class="d-flex align-items-center">
+        <i class="bi {% if task.document_type == 'NEW_WAREHOUSE' %}bi-plus-square-fill text-info{% elif task.document_type == 'RESTORE_WAREHOUSE' %}bi-arrow-counterclockwise{% else %}bi-file-earmark-text{% endif %} fs-5 me-2"></i>
+        <span class="fw-bold tracking-wide font-monospace" style="font-size: 0.85rem; letter-spacing: 0.5px;">
+            {% if task.document_type == "NEW_WAREHOUSE" %}
+                Заявка на открытие нового склада 🆕
+            {% elif task.document_type == "RESTORE_WAREHOUSE" %}
+                Восстановление склада из архива 🔄
+            {% else %}
+                Ликвидация объекта хранения 📋
+            {% endif %}
+        </span>
+    </div>
+    <!-- Вывод статуса документа СЭД -->
+    <span class="badge font-monospace {% if task.status == 'pending' %}bg-primary{% else %}bg-secondary{% endif %} text-uppercase shadow-3xs" style="font-size: 0.7rem;">
+        {{ task.status | e }}
+    </span>
+</div>
+
+<div class="card-body p-4 bg-white">
+    <!-- ИНФОРМАЦИОННЫЙ БЛОК ДАННЫХ ИНИЦИАТОРА -->
+    <div class="row g-3 mb-3 small">
+        <div class="col-md-6">
+            <small class="text-muted d-block mb-0.5">Объект складского учета:</small>
+            <strong class="text-dark font-monospace">
+                {% if task.document_type == "NEW_WAREHOUSE" %}
+                    <span class="text-info">[Новый объект в стадии согласования]</span>
+                {% else %}
+                    {{ task.warehouse.name | e }} <span class="text-secondary">(ID: {{ task.warehouse_id }})</span>
+                {% endif %}
+            </strong>
+        </div>
+        <div class="col-md-6">
+            <small class="text-muted d-block mb-0.5">Инициатор запроса (Кладовщик):</small>
+            <span class="text-secondary fw-bold">
+                <i class="bi bi-person-fill me-1"></i>{{ task.requester.last_name | e }} {{ task.requester.first_name | e }}
+            </span>
+        </div>
+    </div>
+    
+    <!-- ДИНАМИЧЕСКИЙ ВЫВОД РЕГЛАМЕНТА ОПЕРАЦИИ -->
+    <div class="p-3 bg-light bg-opacity-75 rounded-3 border border-light-subtle mb-3 small shadow-3xs">
+        <div class="mb-1">
+            <span class="text-muted">Регламент бизнес-процесса СЭД:</span>
+            <strong class="text-dark">
+                {% if task.document_type == "NEW_WAREHOUSE" %}
+                    Распоряжение об организации новой материальной точки хранения
+                {% elif task.document_type == "TORG_13" %}
+                    Накладная на внутреннее перемещение остатков (ТОРГ-13)
+                {% elif task.document_type == "ACT_WRITE_OFF" %}
+                    Акт на списание балансовых остатков ТМЦ (ТОРГ-16)
+                {% elif task.document_type == "DIRECT_DELETE" %}
+                    Распоряжение на прямое удаление (Консервация пустого объекта)
+                {% elif task.document_type == "RESTORE_WAREHOUSE" %}
+                    Обоснование расконсервации архивного объекта
+                {% endif %}
+            </strong>
+        </div>
+		<!-- Если это регламент ТОРГ-13, выводим целевой склад зачисления остатков -->
+        {% if task.document_type == "TORG_13" and task.target_warehouse %}
+        <div class="small mt-2 text-primary-emphasis fw-semibold">
+            <i class="bi bi-box-arrow-in-right me-1 text-primary"></i> Целевой склад зачисления: 
+            <span class="font-monospace text-dark fw-bold">«{{ task.target_warehouse.name | e }}»</span>
+        </div>
+        {% endif %}
+        
+        <!-- Если это Акт списания, выводим причину брака/порчи -->
+        {% if task.document_type == "ACT_WRITE_OFF" and task.reason_type %}
+        <div class="small mt-2 text-warning-emphasis fw-semibold">
+            <i class="bi bi-exclamation-triangle-fill me-1 text-warning"></i> Причина списания ТМЦ: 
+            <span class="text-dark fw-bold">«{{ task.reason_type | e }}»</span>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- ТЕКСТ ПОЯСНИТЕЛЬНОЙ ЗАПИСКИ (ОБОСНОВАНИЕ) -->
+    <div class="mb-3 small">
+        <label class="form-label small fw-semibold text-secondary mb-1">Пояснительная записка / Обоснование материально ответственного лица:</label>
+        <p class="text-dark border-start border-3 border-secondary ps-3 py-2 bg-light bg-opacity-50 rounded-end-2 mb-0 italic" style="font-style: italic; font-size: 0.85rem;">
+            "{{ task.description | e }}"
+        </p>
+    </div>
+
+    <!-- ВЫВОД СКЛАДСКОЙ СПЕЦИФИКАЦИИ МАТЕРИАЛОВ К ПРОВОДКЕ -->
+    {% if task.total_qty and task.total_qty > 0 %}
+    <div class="row g-2 mb-3 mt-3">
+        <div class="col-6">
+            <div class="p-2 bg-light bg-opacity-75 rounded-3 border border-light-subtle text-center shadow-3xs">
+                <small class="text-muted d-block" style="font-size: 0.72rem;">Всего позиций ТМЦ к проводке:</small>
+                <strong class="text-dark font-monospace" style="font-size: 0.9rem;">{{ "{:,.2f}".format(task.total_qty) }} {{ task.warehouse.stocks[0].material.unit if task.warehouse and task.warehouse.stocks else 'ед.' }}</strong>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="p-2 bg-light bg-opacity-75 rounded-3 border border-light-subtle text-center shadow-3xs">
+                <small class="text-muted d-block" style="font-size: 0.72rem;">Балансовая стоимость ведомости:</small>
+                <strong class="text-success font-monospace" style="font-size: 0.9rem;">₽ {{ "{:,.2f}".format(task.total_sum) if task.total_sum else '0.00' }}</strong>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mb-3">
+        <label class="form-label small fw-bold text-secondary mb-1">
+            <i class="bi bi-list-check me-1"></i> Спецификация номенклатуры к балансовой проводке:
+        </label>
+        <div class="table-responsive rounded-3 border bg-white" style="max-height: 160px; overflow-y: auto; width: 100%;">
+			<table class="table table-sm table-hover align-middle mb-0 font-monospace small">
+                <thead class="table-light sticky-top text-secondary small">
+                    <tr>
+                        <th class="ps-3 py-2">Наименование материала</th>
+                        <th class="text-end py-2">Количество</th>
+                        <th class="text-center py-2 pe-3">Ед. изм.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stock in task.warehouse.stocks %}
+                        {% if stock.amount > 0 %}
+                        <tr>
+                            <td class="ps-3 text-dark text-truncate" style="max-width: 250px;">📦 {{ stock.material.name | e }}</td>
+                            <td class="text-end fw-bold text-primary">{{ "{:,.2f}".format(stock.amount) }}</td>
+                            <td class="text-center text-muted pe-3">{{ stock.material.unit | e }}</td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- ЗОНА СЭД-УПРАВЛЕНИЯ И СТАТУСОВ (УНИВЕРСАЛЬНАЯ ПАНЕЛЬ ДЕЙСТВИЙ) -->
+    <div class="d-flex justify-content-end align-items-center border-top pt-3 mt-3">
+        
+        <!-- Сценарий А: Пользователь является Руководством или Бухгалтером, а документ ждет решения -->
+        <!-- СТРОГИЙ ФИКС: Сравнение переведено на отказоустойчивое свойство .name типизированного Enum -->
+        {% if current_user.role.name in ['SUPER_ADMIN', 'ACCOUNTANT'] and task.status == 'pending' %}
+        <div class="d-flex gap-2">
+            <!-- ОТКЛОНЕНИЕ: Вызов доменной модалки с передачей параметров для роутера warehouses.py -->
+            <button type="button" class="btn btn-sm btn-outline-danger px-3 fw-semibold rounded-2"
+                    data-bs-toggle="modal" 
+                    data-bs-target="#modals-here" 
+                    hx-get="/warehouses/delete-request-modal/{{ task.id }}?action=reject" 
+                    hx-target="#modal-content" 
+                    hx-swap="innerHTML">
+                <i class="bi bi-x-circle me-1"></i> Отклонить
+            </button>
+            
+            <!-- РАЗДЕЛЕНИЕ КНОПОК ОДОБРЕНИЯ (ФИКС ЖИЗНЕННОГО ЦИКЛА: Карточка бесшовно стирается с экрана) -->
+            {% if task.document_type == "NEW_WAREHOUSE" %}
+            <button type="button" class="btn btn-sm btn-info text-white px-4 fw-bold rounded-2 shadow-2xs" 
+                    hx-post="/warehouses/approve-add/{{ task.id }}" 
+                    hx-confirm="Вы уверены, что хотите утвердить открытие нового склада и запустить его в инфраструктуру?" 
+                    hx-target="closest .card" 
+                    hx-swap="outerHTML">
+                <i class="bi bi-check-lg me-1"></i> Утвердить открытие склада
+            </button>
+            {% elif task.document_type == "RESTORE_WAREHOUSE" %}
+            <button type="button" class="btn btn-sm btn-success px-4 fw-bold rounded-2 shadow-2xs" 
+                    hx-post="/warehouses/approve-restore/{{ task.id }}" 
+                    hx-confirm="Вы уверены, что хотите акцептовать обоснование и вернуть архивный склад в эксплуатацию?" 
+                    hx-target="closest .card" 
+                    hx-swap="outerHTML">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Согласовать расконсервацию
+            </button>
+            {% else %}
+            <button type="button" class="btn btn-sm btn-primary px-4 fw-bold rounded-2 shadow-2xs" 
+                    hx-post="/warehouses/approve-delete/{{ task.id }}" 
+                    hx-confirm="Вы уверены, что хотите окончательно утвердить ликвидацию и провести балансовые ТОРГ-13/ТОРГ-16?" 
+                    hx-target="closest .card" 
+                    hx-swap="outerHTML">
+                <i class="bi bi-file-earmark-check me-1"></i> Утвердить документ
+            </button>
+            {% endif %}
+        </div>
+        
+        <!-- Сценарий Б: Пользователь — Кладовщик (Просмотр вынесенных вердиктов) -->
+        {% else %}
+        <div class="d-flex align-items-center w-100 justify-content-between flex-wrap gap-2">
+            <div>
+                <span class="text-muted small">Текущий статус СЭД:</span>
+                {% if task.status == 'pending' %}
+                <span class="badge bg-warning text-dark border border-warning-subtle ms-1 py-1.5 px-2 rounded-2 fw-bold">
+                    <i class="bi bi-clock-history me-1"></i>Ожидает акцепта руководства
+                </span>
+                {% elif task.status == 'rejected' %}
+                <span class="badge bg-danger text-white border border-danger-subtle ms-1 py-1.5 px-2 rounded-2 fw-bold">
+                    <i class="bi bi-x-circle-fill me-1"></i>В проводке документа отказано
+                </span>
+                {% elif task.status == 'approved' %}
+                <span class="badge bg-success text-white border border-success-subtle ms-1 py-1.5 px-2 rounded-2 fw-bold">
+                    <i class="bi bi-check-circle-fill me-1"></i>Документ успешно проведен в СУБД!
+                </span>
+                {% endif %}
+            </div>
+            
+            <!-- Если вердикт вынесен, кладовщик может убрать закрытую задачу в личный архив -->
+            {% if task.status in ['rejected', 'approved'] %}
+            <button type="button" class="btn btn-sm btn-outline-secondary px-3 fw-semibold rounded-2"
+                    hx-post="/warehouses/archive-delete-request/{{ task.id }}"
+                    hx-target="closest .card" 
+                    hx-swap="outerHTML">
+                <i class="bi bi-archive-fill me-1"></i> Прочитано, в архив
+            </button>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+</div>

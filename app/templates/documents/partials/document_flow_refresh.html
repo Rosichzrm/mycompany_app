@@ -1,0 +1,20 @@
+<!-- app/templates/documents/partials/document_flow_refresh.html -->
+
+<!-- 1. Основной таргет: Мгновенно перерисовываем статусную плашку на REJECTED/SIGNED -->
+<div id="document-flow-container-{{ doc.id }}" class="animate-fade-in">
+    <!-- СТРОГИЙ ФИКС: Выводим текстовое значение статуса из Enum .value -->
+    <span class="badge bg-danger text-white border border-danger-subtle py-1.5 px-2.5 fw-bold text-uppercase shadow-3xs">
+        <i class="bi bi-x-circle-fill me-1"></i> {{ doc.status.value | e }}
+    </span>
+</div>
+
+<!-- 2. OOB Swap: Мгновенно зачищаем блок кнопок действий у согласующего, предотвращая повторные клики -->
+<div id="document-actions-bar-{{ doc.id }}" hx-swap-oob="true">
+    <small class="text-muted font-monospace small bg-light p-2 rounded border border-light-subtle shadow-3xs">
+        <i class="bi bi-exclamation-octagon-fill text-danger me-1"></i> Действие зарегистрировано в СЭД
+    </small>
+</div>
+
+<!-- 3. КРИТИЧЕСКИЙ ФИКС ТЕМНОГО ЭКРАНА (OOB Стирание подложки Bootstrap): -->
+<!-- HTMX находит темный фон Bootstrap в конце страницы и полностью уничтожает его из DOM -->
+<div class="modal-backdrop fade show" hx-swap-oob="delete"></div>

@@ -1,0 +1,32 @@
+<!-- app/templates/admin/partials/audit_logs_rows.html -->
+{% for log in logs %}
+<tr class="transition-all table-row-align">
+    <!-- Вывод точного timezone-aware таймстампа операции из PostgreSQL 17 -->
+    <td class="text-secondary small font-monospace align-middle">{{ log.created_at.strftime('%d.%m.%Y %H:%M:%S') if log.created_at else '—' }}</td>
+    
+    <!-- Защита вывода ФИО от XSS-атак с помощью Jinja2-фильтра |e -->
+    <td class="fw-bold text-dark align-middle">{{ log.operator_fio | e }}</td>
+    
+    <td class="align-middle">
+        <span class="badge bg-light text-secondary border px-2 py-1 text-uppercase">{{ log.operator_role | e }}</span>
+    </td>
+    
+    <td class="align-middle">
+        <!-- Реактивное окрашивание бейджа в зависимости от критичности действия в СЭД -->
+        <span class="badge {% if 'APPROVE' in log.action or 'SIGN' in log.action %}bg-success-subtle text-success border border-success-subtle{% elif 'REJECT' in log.action or 'DELETE' in log.action %}bg-danger-subtle text-danger border border-danger-subtle{% else %}bg-primary-subtle text-primary border border-primary-subtle{% endif %} font-monospace">
+            {{ log.action | e }}
+        </span>
+    </td>
+    
+    <!-- Безопасное экранирование детализации изменений конфигурации -->
+    <td class="text-wrap text-secondary small align-middle" style="max-width: 400px; word-break: break-word;">{{ log.details | e }}</td>
+</tr>
+{% else %}
+<!-- Заглушка, если живой поиск HTMX на бэкенде вернул пустой массив -->
+<tr id="empty-audit-logs-row">
+    <td colspan="5" class="text-center text-muted py-5 bg-white rounded-bottom-3 border-dashed">
+        <i class="bi bi-patch-question mb-2 d-block fs-2 text-secondary"></i>
+        <span class="small fw-semibold text-secondary">Записей в системном журнале по вашему запросу не найдено.</span>
+    </td>
+</tr>
+{% endfor %}

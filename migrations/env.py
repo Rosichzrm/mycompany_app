@@ -1,3 +1,4 @@
+# migrations\env.py
 import sys
 import asyncio
 import os
@@ -10,15 +11,7 @@ from alembic import context
 # 1. ФИКС: Импортируем DeclarativeBase из вашей структуры моделей
 from app.core.database import Base
 
-# 2. КРИТИЧЕСКИЙ ФИКС: Принудительно импортируем абсолютно ВСЕ файлы моделей,
-# чтобы они зарегистрировались в метаданных DeclarativeBase.metadata перед автогенерацией!
-from app.models import audit
-from app.models import company
-from app.models import inventory
-from app.models import leaveRequest_timeSheet
-from app.models import warehouse
-from app.models import project_tasks
-from app.models import dashboard
+import app.models
 
 os.environ['PGCLIENTENCODING'] = 'utf8'
 
@@ -58,7 +51,6 @@ def do_run_migrations(connection):
 async def run_migrations_online() -> None:
     """Запуск миграций в online-режиме (для асинхронного драйвера asyncpg)."""
     
-    # Считываем асинхронный URL из alembic.ini или переменных окружения (.env)
     db_url = config.get_main_option("sqlalchemy.url")
     
     # Создаем правильный асинхронный движок

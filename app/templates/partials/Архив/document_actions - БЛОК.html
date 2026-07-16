@@ -1,0 +1,21 @@
+<div id="document-actions-bar-{{ doc_id }}">
+    {% if show_buttons %}
+        <div class="flex space-x-2 bg-blue-50 p-3 rounded-lg border border-blue-200">
+            <span class="text-sm font-medium text-blue-800 flex items-center">Вам на согласование:</span>
+            <button class="bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded text-sm font-semibold"
+                    hx-post="/documents/{{ doc_id }}/approve"
+                    hx-target="#document-flow-container"
+                    hx-swap="innerHTML">
+                👍 Согласовать
+            </button>
+            <button class="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded text-sm font-semibold"
+                    hx-get="/documents/{{ doc_id }}/reject-modal"
+                    hx-target="#modals-here"
+                    hx-swap="innerHTML">
+                👎 Отклонить
+            </button>
+        </div>
+    {% else %}
+        <!-- Если прав нет, кнопка не рендерится, обеспечивая безопасность интерфейса -->
+    {% endif %}
+</div>

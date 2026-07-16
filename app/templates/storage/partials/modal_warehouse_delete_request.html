@@ -1,0 +1,155 @@
+<!-- app/templates/storage/partials/modal_warehouse_delete_request.html -->
+
+<!-- 
+  ФИКС КАРКАСА: Удален лишний дублирующийся тег <div class="modal-content">.
+  Разметка теперь бесшовно внедряется внутрь сквозного контейнера #modal-content из base.html.
+-->
+<div class="modal-header border-0 bg-light rounded-top-3 p-3">
+    <h5 class="modal-title fw-bold text-dark">
+        {% if warehouse_status == "RESTORE_MODE" %}
+            <i class="bi bi-arrow-counterclockwise text-success me-2"></i>Расконсервация объекта (СЭД)
+        {% else %}
+            <i class="bi bi-file-earmark-text text-warning me-2"></i>Ликвидация склада (Документооборот)
+        {% endif %}
+    </h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+</div>
+
+<!-- ФИКС ЗАЦИКЛИВАНИЯ: Вынесли контейнер ошибок за пределы тегов форм -->
+<div id="warehouse-modal-action-error" class="px-3 pt-2"></div>
+
+{% if is_main_warehouse %}
+    <!-- КРИТИЧЕСКАЯ ЗАБЛОКИРОВАННАЯ ЗОНА: ПОПЫТКА УДАЛЕНИЯ ГЛАВНОГО СКЛАДА -->
+    <div class="modal-body p-4 text-center bg-white">
+        <div class="text-danger mb-3">
+            <i class="bi bi-shield-x" style="font-size: 3.5rem;"></i>
+        </div>
+        <h4 class="fw-bold text-danger mb-2">Действие заблокировано системой</h4>
+        <p class="text-muted small px-3">
+            Вы пытаетесь ликвидировать <strong>Главный склад (ID: 1)</strong>. Данный объект является корневым узлом системы учета номенклатуры. Его удаление или перемещение остатков на самого себя технически невозможно.
+        </p>
+        <div class="alert alert-danger d-inline-block small text-start mt-2 border-0 bg-danger-subtle text-danger-emphasis rounded-2">
+            <i class="bi bi-info-circle-fill me-1"></i> Решение: Если склад больше не используется, ограничьте роли сотрудников в матрице доступа.
+        </div>
+    </div>
+    <div class="modal-footer border-0 bg-light rounded-bottom-3 p-3 justify-content-end">
+        <button type="button" class="btn btn-sm btn-secondary px-4 fw-semibold" data-bs-dismiss="modal">Понятно, закрыть</button>
+    </div>
+
+{% else %}
+
+    <!-- 
+      ФИКС ИНЛАЙН-СКРИПТОВ: Разбиваем логику на две независимые, чистые формы.
+      ФОРМА №1: РАСКОНСЕРВАЦИЯ ОБЪЕКТА ИЗ АРХИВА
+    -->
+    {% if warehouse_status == "RESTORE_MODE" %}
+    <form hx-post="/warehouses/request-restore" 
+          hx-target="#warehouse-modal-action-error"
+          hx-on::after-request="if(event.detail.successful) { this.reset(); document.body.dispatchEvent(new CustomEvent('closeModal')); }">
+        
+        <div class="modal-body p-4 bg-white">
+            <input type="hidden" name="warehouse_id" value="{{ warehouse_id }}">
+            
+            <div class="alert alert-success small mb-3 border-success-subtle bg-opacity-10 text-success rounded-2">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Склад <strong>«{{ warehouse_name | e }}»</strong> находится в архиве. Будет сформировано <strong>Обоснование на восстановление объекта учета</strong>.
+            </div>
+
+            <div class="mb-0 mt-3">
+                <label class="form-label small fw-semibold text-secondary mb-1">Пояснительная записка / Канцелярское обоснование:</label>
+                <textarea name="description" class="form-control border-secondary-subtle" rows="3" placeholder="Укажите причину повторного ввода объекта в эксплуатацию..." required></textarea>
+            </div>
+        </div>
+        <div class="modal-footer border-0 bg-light rounded-bottom-3 p-3 justify-content-end gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">Отмена</button>
+            <button type="submit" class="btn btn-sm btn-success px-4 fw-bold shadow-2xs">
+                <i class="bi bi-check-lg me-1"></i> Направить приказ на расконсервацию
+            </button>
+        </div>
+    </form>
+
+    <!-- ФОРМА №2: СЦЕНАРИИ ЛИКВИДАЦИИ ДЕЙСТВУЮЩЕГО СКЛАДА -->
+    {% else %}
+    <form hx-post="/warehouses/request-delete" 
+          hx-target="#warehouse-modal-action-error"
+          hx-on::after-request="if(event.detail.successful) { this.reset(); document.body.dispatchEvent(new CustomEvent('closeModal')); }">
+        
+        <div class="modal-body p-4 bg-white">
+            <input type="hidden" name="warehouse_id" value="{{ warehouse_id }}">
+
+            {% if warehouse_status == "HAS_PHYSICAL_STOCKS" %}
+                <!-- ВАРИАНТ А: ТОРГ-13 (Перемещение остатков ТМЦ) -->
+                <div class="alert alert-info small mb-3 border-info-subtle bg-opacity-10 text-info rounded-2">
+                    <i class="bi bi-info-circle-fill me-1"></i> На складе обнаружены физические остатки ТМЦ. Будет сформирована <strong>Накладная на внутреннее перемещение (ТОРГ-13)</strong>.
+                </div>
+                <input type="hidden" name="document_type" value="TORG_13">
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Склад назначения (Куда переместить остатки):</label>
+                    <select name="target_warehouse_id" class="form-select form-select-sm border-secondary-subtle fw-semibold font-monospace" required>
+                        <option value="" disabled selected>-- Выберите склад-получатель --</option>
+                        {% for wh in other_warehouses %}
+                            <!-- СТРОГИЙ ФИКС: Добавлен обязательный атрибут value="{{ wh.id }}" для защиты от ошибок 422 -->
+                            <option value="{{ wh.id }}" {% if wh.id == 1 %}selected{% endif %}>{{ wh.name | e }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- ТАБЛИЦА ОСТАТКОВ В МОДАЛЬНОМ ОКНЕ КЛАДОВЩИКА -->
+                <div class="mb-0">
+                    <label class="form-label small fw-bold text-dark mb-1">Спецификация перемещаемых материалов:</label>
+                    <div class="table-responsive rounded-3 border bg-white shadow-3xs" style="max-height: 180px; overflow-y: auto;">
+                        <table class="table table-sm table-hover align-middle mb-0 font-monospace small">
+                            <thead class="table-light sticky-top text-secondary small">
+                                <tr>
+                                    <th class="ps-3 py-2">Наименование номенклатуры</th>
+                                    <th class="text-end py-2">Количество</th>
+                                    <th class="text-center py-2 pe-3">Ед. изм.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for stock in warehouse_stocks %}
+                                    {% if stock.amount > 0 %}
+                                    <tr>
+                                        <td class="ps-3 fw-semibold text-dark text-truncate" style="max-width: 220px;">📦 {{ stock.material.name | e }}</td>
+                                        <td class="text-end fw-bold text-primary">{{ "{:,.2f}".format(stock.amount) }}</td>
+                                        <td class="text-center text-muted pe-3">{{ stock.material.unit | e }}</td>
+                                    </tr>
+                                    {% endif %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            {% elif warehouse_status == "HAS_VIRTUAL_STOCKS" %}
+                <!-- ВАРИАНТ Б: Акт списания -->
+                <div class="alert alert-warning small mb-3 border-warning-subtle bg-opacity-10 text-warning rounded-2">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> На объекте зафиксированы резервы. Будет сформирован <strong>Акт полного списания ТМЦ (ТОРГ-16)</strong>.
+                </div>
+                <input type="hidden" name="document_type" value="ACT_WRITE_OFF">
+
+            {% else %}
+                <!-- ВАРИАНТ В: Прямое удаление / Консервация пустого склада -->
+                <div class="alert alert-light small mb-3 border rounded-2 bg-light bg-opacity-50">
+                    <i class="bi bi-patch-check-fill text-success me-1"></i> Объект полностью пуст. Будет произведена <strong>Мгновенная консервация и перенос склада в архив</strong>.
+                </div>
+                <input type="hidden" name="document_type" value="DIRECT_DELETE">
+            {% endif %}
+
+            <!-- ОБЩЕЕ ПОЛЕ ОБОСНОВАНИЯ ДЛЯ ВСЕХ ВИДОВ ДОКУМЕНТОВ ЛИКВИДАЦИИ -->
+            <div class="mb-0 mt-3">
+                <label class="form-label small fw-semibold text-secondary mb-1">Пояснительная записка / Примечание для бухгалтерии:</label>
+                <textarea name="description" class="form-control border-secondary-subtle" rows="2" placeholder="Укажите детали ликвидации объекта для финансового контроля..." required></textarea>
+            </div>
+        </div>
+        
+        <div class="modal-footer border-0 bg-light rounded-bottom-3 p-3 justify-content-end gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary px-4" data-bs-dismiss="modal">Отмена</button>
+            <button type="submit" class="btn btn-sm btn-primary px-4 fw-bold shadow-2xs">
+                <i class="bi bi-file-earmark-arrow-up me-1"></i> Направить документ в СЭД
+            </button>
+        </div>
+    </form>
+    {% endif %}
+
+{% endif %}

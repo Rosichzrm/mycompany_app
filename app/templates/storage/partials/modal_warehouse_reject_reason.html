@@ -1,0 +1,45 @@
+<!-- app/templates/storage/partials/modal_warehouse_reject_reason.html -->
+
+<!-- 
+  ФИКС КАРКАСА: Удален лишний дублирующийся тег <div class="modal-content">.
+  Разметка теперь бесшовно внедряется внутрь сквозного контейнера #modal-content из base.html.
+-->
+<div class="modal-header border-0 bg-light rounded-top-3 p-3">
+    <h5 class="modal-title fw-bold text-dark">
+        <i class="bi bi-x-circle text-danger me-2"></i>Отклонение заявки по объекту
+    </h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+</div>
+
+<!-- ФИКС ЗАЦИКЛИВАНИЯ: Локальный контейнер ошибок вынесен за пределы тега формы -->
+<div id="warehouse-reject-modal-error" class="px-3 pt-2"></div>
+
+<!-- 
+  ФИКС ПУТИ И СОБЫТИЙ: При успешном ответе (HTTP 200) форма сбрасывается 
+  и генерирует сквозное событие закрытия closeModal для sed-workflow.js.
+-->
+<form hx-post="/warehouses/reject-delete/{{ request_id }}" 
+      hx-target="#warehouse-reject-modal-error" 
+      hx-swap="innerHTML"
+      hx-on::after-request="
+        if(event.detail.successful) {
+            this.reset();
+            document.body.dispatchEvent(new CustomEvent('closeModal'));
+        }
+      }"
+      class="mb-0">
+    <div class="modal-body p-4 bg-white">
+        <div class="mb-0">
+            <label class="form-label small fw-semibold text-secondary mb-1">Укажите официальное обоснование причины отказа для заявителя:</label>
+            <textarea name="comment" class="form-control border-secondary-subtle font-monospace small" rows="3" placeholder="Например: Некорректно указана цель расконсервации / Ошибка заполнения накладной ТОРГ-13..." required></textarea>
+        </div>
+    </div>
+    <div class="modal-footer border-0 bg-light rounded-bottom-3 p-3 justify-content-end gap-2">
+        <!-- Кнопка отмены сохраняет нативный dismiss -->
+        <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">Отмена</button>
+        <!-- ФИКС: Удален атрибут data-bs-dismiss у кнопки submit для предотвращения преждевременного закрытия окна -->
+        <button type="submit" class="btn btn-sm btn-danger px-4 fw-bold shadow-2xs">
+            <i class="bi bi-x-circle me-1"></i> Отклонить документ
+        </button>
+    </div>
+</form>

@@ -1,0 +1,81 @@
+<!-- app/templates/system/project_view.html -->
+{% extends "base.html" %}
+<!-- ФИКС: Скорректирован путь импорта макроса под новую доменную структуру system/ -->
+{% import "system/macros/tabs.html" as tab_macros %}
+
+<!-- Интегрировали in-memory кэш брендинга в тег title страницы -->
+{% block title %}{{ project.name | e }} | Карточка объекта ПТО | {{ global_branding().title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Навигационная цепочка (Хлебные крошки для удобства прораба и инженера ПТО) -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small m-0 font-monospace">
+            <li class="breadcrumb-item"><a href="/dashboard" class="text-decoration-none">Главная</a></li>
+            <li class="breadcrumb-item"><a href="/pto/projects/table" class="text-decoration-none">Реестр объектов ПТО</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ project.name | e }}</li>
+        </ol>
+    </nav>
+
+    <!-- Карточка строительного объекта -->
+    <div class="card mb-4 shadow-sm border-0 bg-white rounded-3">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                    <!-- Защитный маппинг типов: проверяем существование project_type перед выводом -->
+                    <span class="badge mb-2 {% if project.project_type and project.project_type.name == 'CONSTRUCTION' %}bg-primary{% elif project.project_type and project.project_type.name == 'SAFETY' %}bg-danger{% else %}bg-info{% endif %}">
+                        {{ project.project_type.value if project.project_type else 'Объект ПТО' }}
+                    </span>
+                    <h1 class="h3 card-title mb-1 fw-bold text-dark">{{ project.name | e }}</h1>
+                    <p class="text-muted mb-0 small"><i class="bi bi-geo-alt-fill me-1 text-danger"></i>{{ project.address or 'Строительный адрес не указан' }}</p>
+                </div>
+                
+                <!-- 
+                  СТРОГИЙ ФИКС СТАТУСА: Сравниваем состояние с валидным именем свойства Enum .name == 'ACTIVE'.
+                  Это страхует отображение от багов сырого текстового сопоставления v2.0!
+                -->
+                {% if project.status and project.status.name == 'ACTIVE' %}
+                    <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle px-3 py-2 fw-bold font-monospace">В РАБОТЕ</span>
+                {% else %}
+                    <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary-subtle px-3 py-2 font-monospace">АРХИВ / СДАН</span>
+                {% endif %}
+            </div>
+            
+            {% if project.contract_number %}
+            <!-- Финансовые реквизиты государственного или коммерческого контракта подряда -->
+            <div class="row g-3 mt-3 pt-3 border-top border-light-subtle small text-secondary font-monospace">
+                <div class="col-auto"><strong><i class="bi bi-file-earmark-text me-1"></i>Договор:</strong> {{ project.contract_number | e }}</div>
+                <div class="col-auto"><strong><i class="bi bi-calendar-event me-1"></i>От:</strong> {{ project.contract_date.strftime('%d.%m.%Y') if project.contract_date else '—' }}</div>
+                <div class="col-auto text-success fw-bold"><strong><i class="bi bi-currency-ruble me-1"></i>Сумма лимита:</strong> {{ "{:,.2f}".format(project.contract_price).replace(",", " ") if project.contract_price else '0.00' }} ₽</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Блок интерфейса вкладок документов (7 регламентированных категорий из ТЗ) -->
+    <div class="card shadow-sm border-0 bg-white rounded-3 overflow-hidden">
+        <div class="card-header bg-light pb-0 border-0 pt-3 px-3">
+            <ul class="nav nav-tabs card-header-tabs" id="projectFileTabs" role="tablist">
+                {{ tab_macros.render_tab_link(file_categories.OVERVIEW, is_active=True) }}
+                {{ tab_macros.render_tab_link(file_categories.CONTRACT) }}
+                {{ tab_macros.render_tab_link(file_categories.SUPPLY) }}
+                {{ tab_macros.render_tab_link(file_categories.REGULATIONS) }}
+                {{ tab_macros.render_tab_link(file_categories.ID) }}
+                {{ tab_macros.render_tab_link(file_categories.EXECUTION) }}
+                {{ tab_macros.render_tab_link(file_categories.SAFETY) }}
+            </ul>
+        </div>
+        
+        <!-- Асинхронные контейнеры содержимого вкладок Диадок (замена кусков по HTMX) -->
+        <div class="tab-content card-body p-4" id="projectFileTabsContent">
+            {{ tab_macros.render_tab_pane(project, file_categories.OVERVIEW, is_active=True) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.CONTRACT) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.SUPPLY) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.REGULATIONS) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.ID) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.EXECUTION) }}
+            {{ tab_macros.render_tab_pane(project, file_categories.SAFETY) }}
+        </div>
+    </div>
+</div>
+{% endblock %}

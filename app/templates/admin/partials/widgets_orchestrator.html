@@ -1,0 +1,66 @@
+<!-- app/templates/admin/partials/widgets_orchestrator.html -->
+
+{# Объявляем макрос-рендерер для безопасного подключения физических файлов виджетов #}
+{% macro render_widget_by_key(key) %}
+    {% if key == "monthly_report_block" %}
+        {% include "dashboard/partials/monthly_report.html" %}
+    {% elif key == "inventory_lifecycle_block" %}
+        {% include "dashboard/partials/inventory_lifecycle.html" %}
+    {% elif key == "inventory_commission_block" %}
+        {% include "dashboard/partials/inventory_commission.html" %}
+    {% elif key == "my_commission_block" %}
+        {% include "dashboard/partials/my_commission.html" %}
+    {% elif key == "material_requests_block" %}
+        {% include "dashboard/partials/material_requests.html" %}
+    {% endif %}
+{% endmacro %}
+
+{# Вычисляем текстовый ключ роли для сопоставления с JSON в СУБД #}
+{% set current_role_str = (current_user.role.value if current_user.role.value is defined else current_user.role)|string %}
+{% if "UserRole." in current_role_str %}
+    {% set current_role_str = current_role_str.replace("UserRole.", "") %}
+{% endif %}
+
+<!-- 
+  ФИКС СЕТКИ: Полностью удален некорректный тег <div class="row"> и внутренние col-lg-8/col-lg-4.
+  Теперь виджеты послушно выстраиваются один за другим, не распирая экран наружу!
+-->
+<div class="d-flex flex-column gap-3 w-100">
+    
+    <!-- ЗОНА А: ВЕРХНЯЯ АНАЛИТИКА И ГРАФИКИ -->
+    <div id="zone-analytics" class="w-100">
+        {% for w in db_widgets %}
+            {% if w.placement and current_role_str in w.placement and w.placement[current_role_str] == 'zone-analytics' %}
+                {{ render_widget_by_key(w.widget_key) }}
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- ЗОНА Б: ОПЕРАЦИОННЫЕ ЖУРНАЛЫ И ТАБЛИЦЫ ДВИЖЕНИЯ -->
+    <div id="zone-operations" class="w-100">
+        {% for w in db_widgets %}
+            {% if w.placement and current_role_str in w.placement and w.placement[current_role_str] == 'zone-operations' %}
+                {{ render_widget_by_key(w.widget_key) }}
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- ЗОНА В: КАНЦЕЛЯРИЯ, ПРИКАЗЫ И ФОРМЫ СЭД -->
+    <div id="zone-forms" class="w-100">
+        {% for w in db_widgets %}
+            {% if w.placement and current_role_str in w.placement and w.placement[current_role_str] == 'zone-forms' %}
+                {{ render_widget_by_key(w.widget_key) }}
+            {% endif %}
+        {% endfor %}
+    </div>
+    
+    <!-- ЗОНА Г: БОКОВАЯ ПАНЕЛЬ И СИГНАЛЬНЫЕ ИНДИКАТОРЫ -->
+    <div id="zone-sidebar" class="w-100">
+        {% for w in db_widgets %}
+            {% if w.placement and current_role_str in w.placement and w.placement[current_role_str] == 'zone-sidebar' %}
+                {{ render_widget_by_key(w.widget_key) }}
+            {% endif %}
+        {% endfor %}
+    </div>
+
+</div>

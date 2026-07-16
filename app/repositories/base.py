@@ -1,4 +1,5 @@
-from typing import Type, TypeVar, Generic, List, Optional
+# app\repositories\base.py
+from typing import Type, TypeVar, Generic, Sequence, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 
@@ -17,15 +18,13 @@ class BaseRepository(Generic[T]):
 
     async def get_by_id(self, id: int) -> Optional[T]:
         """Получение одной записи по её ID"""
-        stmt = select(self.model).where(self.model.id == id)
-        result = await self.db.execute(stmt)
-        return result.scalar_one_or_none()
+        return await self.db.get(self.model, id)
 
-    async def get_all(self) -> List[T]:
+    async def get_all(self) -> Sequence[T]:
         """Получение всех записей таблицы"""
         stmt = select(self.model)
-        result = await self.db.execute(stmt)
-        return result.scalars().all()
+        result = await self.db.scalars(stmt)
+        return result.all()
         
     async def create(self, obj_in_data: dict) -> T:
         """Создание записи через flush (без фиксации commit)"""
@@ -39,4 +38,5 @@ class BaseRepository(Generic[T]):
         stmt = delete(self.model).where(self.model.id == id)
         result = await self.db.execute(stmt)
         await self.db.flush()
+        # Возвращает True, если строка была найдена и удалена
         return result.rowcount > 0

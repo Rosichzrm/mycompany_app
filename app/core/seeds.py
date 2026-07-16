@@ -1,32 +1,39 @@
+# app/core/seeds.py
 import sys
 import asyncio
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import AsyncSessionLocal
-from app.models.company import Employee, UserRole, SystemSetting
-from app.models.dashboard import DashboardWidget  
 from app.core.security import hash_password
+from app.models import Employee, UserRole, SystemSetting, DashboardWidget  
 
-async def run_system_seeds(db: AsyncSession):
-    print("🌱 Запуск инициализации системных настроек и модулей...")
+# Импортируем готовые репозитории из нашего центрального пакета
+from app.repositories import UserRepository, DashboardRepository, SystemSettingRepository
+
+async def run_system_seeds(db: AsyncSession) -> None:
+    print("🌱 Запуск инициализации системных настроек и модулей через репозитории...")
     
+    # Инициализируем репозитории, передавая им текущую сессию
+    user_repo = UserRepository(db)
+    dashboard_repo = DashboardRepository(db)
+    setting_repo = SystemSettingRepository(db)
+
     # 1. СИД СУПЕР-АДМИНИСТРАТОРА
-    admin_stmt = select(Employee).where(Employee.role == UserRole.SUPER_ADMIN)
-    admin_res = await db.execute(admin_stmt)
-    if not admin_res.scalar_one_or_none():
-        first_admin = Employee(
-            username="admin",
-            first_name="Главный",
-            last_name="Администратор",
-            role=UserRole.SUPER_ADMIN,
-            position="Начальник отдела ИТ",
-            hashed_password=hash_password("admin123")
-        )
-        db.add(first_admin)
+    # Используем метод репозитория для проверки количества админов
+    if await user_repo.count_super_admins() == 0:
+        first_admin_data = {
+            "username": "admin",
+            "first_name": "Главный",
+            "last_name": "Администратор",
+            "email": "admin@company.com",
+            "role": UserRole.SUPER_ADMIN,
+            "position": "Начальник отдела ИТ",
+            "hashed_password": hash_password("admin123")
+        }
+        await user_repo.create_employee(first_admin_data)
         print("🔑 Создан первоначальный Супер-администратор: логин 'admin', пароль 'admin123'")
 
-    # 2. СИДЫ СИСТЕМНЫХ ВИДЖЕТОВ (Добавили 3-й виджет для Приказов)
+    # 2. СИДЫ СИСТЕМНЫХ ВИДЖЕТОВ
     required_widgets = {
         "monthly_report_block": "Блок ежемесячного отчета ТМЦ",
         "inventory_lifecycle_block": "Управление инвентаризационными ведомостями",
@@ -35,32 +42,23 @@ async def run_system_seeds(db: AsyncSession):
         "material_requests_block": "Блок оперативных заявок на ТМЦ"        
     }
     
-    # Начальное распределение по умолчанию
     default_placements = {
         "monthly_report_block": {"SUPER_ADMIN": "zone-analytics", "ACCOUNTANT": "zone-analytics"},
         "inventory_lifecycle_block": {"SUPER_ADMIN": "zone-operations", "WAREHOUSE_KEEPER": "zone-operations"},
-        "inventory_commission_block": {"SUPER_ADMIN": "zone-forms", "CLERK": "zone-forms"},
-        "my_commission_block": {"SUPER_ADMIN": "zone-forms","CLERK": "zone-forms"},
+        "inventory_commission_block": {"SUPER_ADMIN": "zone-forms", "CLERK": "zone-forms", "CHIEF_ENGINEER": "zone-forms"},
+        "my_commission_block": {"SUPER_ADMIN": "zone-forms", "CLERK": "zone-forms"},
         "material_requests_block": {"SUPER_ADMIN": "zone-forms", "WAREHOUSE_KEEPER": "zone-forms"}
     }
     
     for key, title in required_widgets.items():
-        widget_stmt = select(DashboardWidget).where(DashboardWidget.widget_key == key)
-        widget_res = await db.execute(widget_stmt)
-        if not widget_res.scalar_one_or_none():
-            # Назначаем базовые роли, у кого виджет будет включен по умолчанию
-            default_roles = [UserRole.SUPER_ADMIN.value]
-            if key == "inventory_lifecycle_block":
-                default_roles.append(UserRole.WAREHOUSE_KEEPER.value)
-            elif key == "inventory_commission_block":
-                default_roles.extend(["CLERK", "CHIEF_ENGINEER"]) # Делопроизводитель и Главный инженер
-                
-            db.add(DashboardWidget(
+        # Используем метод репозитория, который мы настраивали для дашборда
+        if not await dashboard_repo.get_widget_by_key(key):
+            new_widget = DashboardWidget(
                 widget_key=key,
                 title=title,
-                allowed_roles=default_roles,
                 placement=default_placements.get(key, {})
-            ))
+            )
+            db.add(new_widget)
             print(f"📦 Инициализирован виджет: [{key}]")
 
     # 3. СИД ГЛОБАЛЬНЫХ НАСТРОЕК СИСТЕМЫ
@@ -72,21 +70,24 @@ async def run_system_seeds(db: AsyncSession):
     }
     
     for key, default_val in required_settings.items():
-        set_stmt = select(SystemSetting).where(SystemSetting.setting_key == key)
-        set_res = await db.execute(set_stmt)
-        if not set_res.scalar_one_or_none():
-            db.add(SystemSetting(setting_key=key, value=default_val))
+        # Используем новый созданный метод репозитория настроек
+        if not await setting_repo.get_by_key(key):
+            await setting_repo.create({"setting_key": key, "value": default_val})
             print(f"⚙️ Создана системная настройка: [{key}]")
 
+    # Сохраняем все изменения одной атомарной транзакцией
     await db.commit()
     print("✨ Все сиды успешно применены!")
 
-# Безопасный вызов напрямую: python -m app.core.seeds
+
 if __name__ == "__main__":
     if sys.platform == 'win32':
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
         
     async def main_direct_run():
+        if AsyncSessionLocal is None:
+            print("❌ Ошибка: Движок БД не инициализирован.")
+            return
         async with AsyncSessionLocal() as session:
             await run_system_seeds(session)
             

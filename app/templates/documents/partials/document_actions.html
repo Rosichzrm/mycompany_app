@@ -1,0 +1,57 @@
+<!-- app/templates/documents/partials/document_actions.html -->
+<div id="document-actions-bar-{{ doc_id }}">
+    
+    <!-- Сценарий 1: Маршрут завершен, документ на ревью у Автора -->
+    {% if is_author_review %}
+        <div class="d-flex align-items-center gap-2 bg-light p-2 rounded border border-warning-subtle animate-fade-in w-100">
+            <small class="text-warning fw-bold text-uppercase" style="font-size: 0.75rem;"><i class="bi bi-archive-fill"></i> Архив:</small>
+            <span class="text-muted small flex-grow-1" style="font-size: 0.8rem;">Маршрут согласования завершен. Задача вернулась к вам.</span>
+            
+            <!-- 
+              ФИКС СЧЁТЧИКА: При клике на кнопку бэкенд вернет HTTP 200, карточка исчезнет, 
+              а в ответ будет вшит заголовок HX-Trigger: "updateTaskCenter". 
+              Наш скрипт main.js перехватит его и бесшумно обновит красный бэйдж в меню!
+            -->
+            <button class="btn btn-sm btn-warning fw-bold py-1 px-3 text-dark text-nowrap rounded-2"
+                    style="font-size: 0.8rem;"
+                    hx-delete="/documents/{{ doc_id }}/archive"
+                    hx-confirm="Перенести этот документ в архив? Он исчезнет из списка ваших активных задач."
+                    hx-target="#document-card-container-{{ doc_id }}"
+                    hx-swap="outerHTML">
+                Ознакомлен, в архив
+            </button>
+        </div>
+        
+    <!-- Сценарий 2: Документ на согласовании и текущий пользователь — ИСПОЛНИТЕЛЬ шага -->
+    {% elif show_buttons %}
+        <div class="d-flex align-items-center gap-2 bg-light p-2 rounded border border-info-subtle shadow-3xs">
+            <small class="text-info fw-bold text-uppercase" style="font-size: 0.75rem;">Решение:</small>
+            
+            <!-- Кнопка мгновенного утверждения шага воркфлоу -->
+            <button class="btn btn-sm btn-success fw-bold py-1 px-2.5 rounded-2 d-inline-flex align-items-center"
+                    hx-post="/documents/{{ doc_id }}/approve"
+                    hx-target="#document-flow-container-{{ doc_id }}"
+                    hx-swap="innerHTML">
+                <i class="bi bi-check-lg me-1"></i> Согласовать
+            </button>
+            
+            <!-- Кнопка вызова модального окна для указания причины отклонения -->
+            <button class="btn btn-sm btn-danger fw-bold py-1 px-2.5 rounded-2 d-inline-flex align-items-center"
+                    hx-get="/documents/{{ doc_id }}/reject-modal"
+                    hx-target="#modals-here"
+                    hx-swap="innerHTML"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modals-here">
+                <i class="bi bi-x-lg me-1"></i> Отклонить
+            </button>
+        </div>
+
+    <!-- Сценарий 3: Текущий пользователь уже согласовал / документ на другом этапе -->
+    {% else %}
+        <div class="d-flex align-items-center gap-2 bg-light p-2 rounded border border-success-subtle animate-fade-in shadow-3xs">
+            <span class="badge bg-success-subtle text-success border border-success-subtle py-1.5 px-2.5 fw-bold rounded-2">
+                <i class="bi bi-check-all me-1"></i> Решение принято или документ на другом этапе
+            </span>
+        </div>
+    {% endif %}
+</div>
